@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Tambah Kasut</title>
+<style>
+  :root { --bg:#f3f4f2; --card:#fff; --ink:#15181a; --soft:#5a6266; --line:#d9dcd8; --go:#0a6b43; --go-soft:#e2f1e9; --warn:#8a4b00; --warn-soft:#fdf0dc; --bad:#b3261e; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  [hidden] { display:none !important; }
+  button,input,select,textarea { font:inherit; color:inherit; }
+  button { min-height:44px; padding:8px 16px; border:1px solid var(--line); background:var(--card); border-radius:8px; font-weight:600; cursor:pointer; }
+  button.go { background:var(--go); border-color:var(--go); color:#fff; }
+  button.plain { border:0; background:none; padding:8px; text-decoration:underline; text-underline-offset:3px; }
+  button.bad { color:var(--bad); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  input,select,textarea { width:100%; min-height:44px; padding:8px 12px; border:1px solid #a9afab; border-radius:8px; background:#fff; }
+  :focus-visible { outline:3px solid #2d6cdf; outline-offset:2px; }
+  label { display:block; font-weight:600; margin:14px 0 5px; }
+  .hint { color:var(--soft); font-size:14px; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 14px; }
+  #login { max-width:380px; margin:12vh auto 0; }
+  #login button { width:100%; margin-top:18px; }
+  .err { color:var(--bad); font-size:15px; margin-top:10px; white-space:pre-line; }
+
+
+  #app { max-width:680px; padding-top:18px; padding-bottom:110px; }
+  h1 { font-size:26px; line-height:1.2; } h2 { font-size:19px; margin:26px 0 4px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:12px; }
+  .card.ok { border-color:#79b796; }
+  .head { display:flex; gap:12px; align-items:flex-start; } .head img { width:128px; height:104px; object-fit:cover; border-radius:8px; background:#e4e6e3; flex:none; }
+  .head div { flex:1; min-width:0; overflow-wrap:anywhere; } .head b { display:block; line-height:1.3; }
+  .code { font-weight:700; color:var(--go); font-variant-numeric:tabular-nums; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chips button { padding:4px 12px 4px 8px; font-weight:500; display:flex; align-items:center; gap:7px; }
+  .chips i { width:20px; height:20px; border-radius:50%; border:1px solid #0003; }
+  .chips button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sizes { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; } .sizes button { padding:0; } .sizes button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .dup { background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:9px 12px; margin-top:10px; font-size:15px; }
+  .big { width:100%; min-height:52px; margin-top:20px; font-size:17px; }
+  a { color:inherit; }
+</style>
+</head>
+<body>
+
+<section id="login" class="wrap">
+  <h1>Tambah Kasut</h1><p class="hint">Log masuk guna akaun admin atau admin bos.</p>
+  <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+  <label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password">
+  <button class="go" id="btnLogin">Masuk</button><div class="err" id="loginMsg" role="alert"></div>
+</section>
+
+<div id="app" class="wrap" hidden>
+  <h1>Tambah kasut ke catalogue</h1>
+  <p class="hint">Kod dan nama dibuat sendiri. Lepas simpan, kasut terus keluar di abebundlestore.com dan matbundle.com.</p>
+
+  <h2>1. Model</h2>
+  <label for="model">Pilih model</label><select id="model"></select>
+  <div id="newModel" hidden><div class="two">
+    <div><label for="brand">Brand</label><input id="brand" list="brandList" autocomplete="off" maxlength="30" placeholder="Asics"><datalist id="brandList"></datalist></div>
+    <div><label for="mname">Nama model</label><input id="mname" autocomplete="off" maxlength="40" placeholder="Trabuco Max 5"></div>
+  </div></div>
+  <div class="two">
+    <div><label for="orig">Harga asal (RM)</label><input id="orig" inputmode="decimal"></div>
+    <div><label for="retail">Harga jual (RM)</label><input id="retail" inputmode="decimal"></div>
+  </div>
+
+  <h2>2. Saiz yang ada</h2>
+  <div class="sizes" id="sizes" role="group" aria-label="Saiz"></div>
+  <label for="each">Berapa pasang setiap saiz</label><input id="each" inputmode="numeric" value="10" maxlength="3">
+
+  <h2>3. Gambar dan warna</h2>
+  <p class="hint">Satu gambar untuk satu warna. Boleh pilih banyak gambar model yang sama sekali gus.</p>
+  <label for="pics">Pilih gambar</label><input id="pics" type="file" accept="image/*" multiple>
+  <div id="cards"></div>
+
+  <div class="err" id="msg" role="alert"></div>
+  <button class="go big" id="btnSave">Simpan ke website</button>
+  <div id="done" role="status"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+import { getDatabase, ref, onValue, get, update, push } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCa-5_X-z0RMT_Oxz78gTvLWY9Z9_id6Zw",
+  authDomain: "kasut-stock.firebaseapp.com",
+  databaseURL: "https://kasut-stock-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "kasut-stock",
+  storageBucket: "kasut-stock.firebasestorage.app",
+  messagingSenderId: "638253856204",
+  appId: "1:638253856204:web:f71aace581261ecaf15969"
+});
+const auth = getAuth(app), db = getDatabase(app);
+const SIZES = ['36','37','38','39','40','41','42','43','44','45'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const clean = s => s.trim().replace(/\s+/g, ' ');
+let me = null, products = {}, loaded = false, on = new Set(SIZES), cards = [], busy = false;
+
+// ─── CODES (same rules as bulk.html on matbundle.com) ────
+const CHARS = '23456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const letters = s => s.toUpperCase().replace(/[^A-Z0-9 ]/g, '');
+const code2 = s => { const w = letters(s).split(' ').filter(Boolean); return ((w.length > 1 ? w[0][0]+w[1][0] : (w[0] || 'XX').slice(0, 2))+'X').slice(0, 2); };
+const free2 = (c, used) => [c, ...[...CHARS].map(x => c[0]+x)].find(x => !used.has(x)) || c;
+const CC = { BLACK:'BK', WHITE:'WH', GREY:'GY', GRAY:'GY', RED:'RD', BLUE:'BL', NAVY:'NV', GREEN:'GN', PINK:'PK', YELLOW:'YL', ORANGE:'OR', PURPLE:'PP', CREAM:'CR', BROWN:'BR', SILVER:'SV', GOLD:'GD', BEIGE:'BG' };
+function colorCode(c) { const w = letters(c).split(' ').filter(Boolean); return w.length ? ((CC[w[0]] || w[0].slice(0, 2)).padEnd(2, 'X')+(w[1] ? w[1][0] : 'X')).slice(0, 3) : ''; }
+const same = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
+const all = () => Object.values(products);
+
+function chosen() { // brand + model, with the spelling already used on the website
+  if ($('model').value !== 'new') { const p = products[$('model').value]; return p ? { brand: p.brand, model: p.model } : null; }
+  let brand = clean($('brand').value), model = clean($('mname').value); if (!brand || !model) return null;
+  brand = all().find(p => same(p.brand, brand))?.brand || brand;
+  if (model.toLowerCase().startsWith(brand.toLowerCase()+' ')) model = model.slice(brand.length + 1);
+  model = all().find(p => same(p.brand, brand) && same(p.model, model))?.model || model;
+  return { brand, model };
+}
+function prefix({ brand, model }) {
+  const ours = all().filter(p => same(p.brand, brand) && /^..-..-/.test(p.code || '')), hit = ours.find(p => same(p.model, model));
+  if (hit) return hit.code.slice(0, 6);
+  const bc = ours[0]?.code.slice(0, 2) || free2(code2(brand), new Set(all().map(p => (p.code || '').slice(0, 2))));
+  return bc+'-'+free2(code2(model), new Set(all().filter(p => (p.code || '').startsWith(bc+'-')).map(p => p.code.slice(3, 5))))+'-';
+}
+function assignCodes() {
+  const m = chosen(), taken = new Set(all().map(p => p.code)), base = m && prefix(m);
+  for (const c of cards) {
+    c.code = ''; c.dup = null; const color = c.colors.join(' '); if (!m || !color) continue;
+    const cc = colorCode(color), tries = [cc, ...[...CHARS].map(x => cc.slice(0, 2)+x), ...[...CHARS].flatMap(a => [...CHARS].map(b => cc[0]+a+b))];
+    c.code = tries.map(t => base+t).find(t => !taken.has(t)); taken.add(c.code);
+    c.dup = all().find(p => same(p.brand, m.brand) && same(p.model, m.model) && same(p.color, color)) || cards.find(o => o !== c && cards.indexOf(o) < cards.indexOf(c) && same(o.colors.join(' '), color));
+  }
+}
+
+// ─── LOGIN ───────────────────────────────────────────────
+$('btnLogin').onclick = async () => { $('loginMsg').textContent = ''; try { await signInWithEmailAndPassword(auth, $('email').value.trim(), $('pass').value); } catch (e) { $('loginMsg').textContent = 'Tak dapat log masuk. Semak email dan password.\n'+(e.code || e.message); } };
+$('pass').onkeydown = e => { if (e.key === 'Enter') $('btnLogin').click(); };
+onAuthStateChanged(auth, async user => {
+  $('app').hidden = true; $('login').hidden = false; if (!user) return;
+  try {
+    const u = (await get(ref(db, 'users/'+user.uid))).val();
+    if (!u || !['admin', 'admin_bos'].includes(u.role)) { await signOut(auth); $('loginMsg').textContent = 'Akaun ini tiada akses. Minta admin tukar kepada Admin Bos.'; return; }
+  } catch (e) { $('loginMsg').textContent = 'Tak dapat semak akaun: '+e.message; return; }
+  me = user; $('login').hidden = true; $('app').hidden = false; paintSizes();
+  onValue(ref(db, 'products'), s => { products = s.val() || {}; loaded = true; if (!busy) { fillModels(); render(); } });
+});
+
+// ─── 1 + 2. MODEL, PRICE, SIZES ──────────────────────────
+function fillModels(pick) {
+  const seen = new Map(); for (const [k, p] of Object.entries(products)) { const n = ((p.brand || '')+' '+(p.model || '')).trim(); if (n && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), [k, n]); }
+  const keep = pick || $('model').value;
+  $('model').innerHTML = '<option value="">Pilih...</option><option value="new">+ Model baru</option>'+[...seen.values()].sort((a, b) => a[1].localeCompare(b[1])).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('');
+  $('model').value = keep; if ($('model').selectedIndex < 0) $('model').value = '';
+  $('brandList').innerHTML = [...new Set(all().map(p => p.brand).filter(Boolean))].sort().map(b => `<option value="${esc(b)}">`).join('');
+}
+function suggestPrice() { // price of the same model, else the usual price of that brand, else of the shop
+  const b = $('model').value === 'new' ? clean($('brand').value) : products[$('model').value]?.brand, m = chosen(), has = p => parseFloat(p.priceRetail) > 0;
+  const pool = [all().filter(p => m && same(p.brand, m.brand) && same(p.model, m.model)), all().filter(p => same(p.brand, b)), all()].map(a => a.filter(has)).find(a => a.length) || [];
+  const n = {}; for (const p of pool) { const k = (p.priceOriginal || '')+'|'+p.priceRetail; n[k] = (n[k] || 0) + 1; }
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; if (top) [$('orig').value, $('retail').value] = top[0].split('|');
+}
+$('model').onchange = () => { $('newModel').hidden = $('model').value !== 'new'; suggestPrice(); render(); };
+$('brand').onchange = () => { suggestPrice(); render(); }; $('brand').oninput = $('mname').oninput = () => render();
+const paintSizes = () => $('sizes').innerHTML = SIZES.map(z => `<button type="button" data-z="${z}" aria-pressed="${on.has(z)}">${z}</button>`).join('');
+$('sizes').onclick = e => { const z = e.target.dataset.z; if (z) { on.has(z) ? on.delete(z) : on.add(z); paintSizes(); } };
+
+// ─── 3. PICTURES + COLOURS ───────────────────────────────
+const COLORS = { White:'#fff', Black:'#111', Grey:'#8c8f92', Cream:'#f3e9cf', Beige:'#d8c3a0', Brown:'#7a4c2b', Red:'#d3242b', Burgundy:'#6d1530', Pink:'#f58fb5', Orange:'#f47a20', Peach:'#ffc3a0', Yellow:'#f8d51f', Gold:'#c79a37', Lime:'#b5e61d', Green:'#22964a', Olive:'#6c7236', Mint:'#a9ecd0', Teal:'#0f8a85', Turquoise:'#35d0cb', 'Light Blue':'#a6d5f5', Blue:'#2467d8', Navy:'#16264f', Purple:'#7040b5', Lilac:'#cdb2e8', Silver:'#c3c8cd' };
+async function shrink(file) {
+  const b = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+  c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close();
+  const blob = t => new Promise(r => c.toBlob(r, t, .85)); let o = await blob('image/webp'); if (!o || o.type !== 'image/webp') o = await blob('image/jpeg'); // Safari can't write WebP
+  return { blob: o, small: Math.min(c.width, c.height) < 500 };
+}
+$('pics').onchange = async e => {
+  const fs = [...e.target.files], bad = []; e.target.value = ''; $('msg').textContent = ''; $('done').innerHTML = '';
+  if (cards.length + fs.length > 30) { $('msg').textContent = 'Paling banyak 30 gambar sekali. Kalau lebih, minta admin guna Bulk Upload.'; return; }
+  for (const f of fs) { try { const s = await shrink(f); cards.push({ id: Math.random().toString(36).slice(2), ...s, url: URL.createObjectURL(s.blob), colors: [], image: '' }); render(); } catch (err) { bad.push(f.name); } }
+  if (bad.length) $('msg').textContent = 'Tak boleh dibuka: '+bad.join(', ')+'. Guna JPG atau screenshot.';
+};
+function render() {
+  assignCodes(); const m = chosen();
+  $('cards').innerHTML = cards.map((c, i) => `<div class="card${c.code ? ' ok' : ''}" data-i="${i}"><div class="head"><img src="${c.url}" alt="Gambar ${i + 1}"><div><b>${esc([m?.brand, m?.model, c.colors.join(' ')].filter(Boolean).join(' ') || 'Pilih model dulu')}</b><span class="code">${esc(c.code)}</span><br><button type="button" class="plain bad" data-x>Buang gambar</button></div></div>
+    ${c.dup ? `<div class="dup">Warna ini dah ada untuk model yang sama${c.dup.code ? ' ('+esc(c.dup.code)+')' : ''}. Pastikan bukan kasut yang sama.</div>` : ''}${c.small ? '<div class="dup">Gambar asal kecil, mungkin nampak kabur.</div>' : ''}
+    <p class="hint" style="margin-top:10px">Tekan warna ikut turutan, yang paling banyak dulu. Paling banyak 3.</p>
+    <div class="chips">${Object.entries(COLORS).map(([n, h]) => `<button type="button" data-c="${n}" aria-pressed="${c.colors.includes(n)}"><i style="background:${h}"></i>${n}</button>`).join('')}</div></div>`).join('');
+  $('btnSave').textContent = cards.length ? `Simpan ${cards.length} kasut ke website` : 'Simpan ke website';
+}
+$('cards').onclick = e => {
+  const el = e.target.closest('.card'), b = e.target.closest('button'); if (!b || busy) return; const c = cards[el.dataset.i], n = b.dataset.c;
+  if ('x' in b.dataset) { URL.revokeObjectURL(c.url); cards = cards.filter(o => o !== c); }
+  if (n) { if (c.colors.includes(n)) c.colors = c.colors.filter(x => x !== n); else if (c.colors.length < 3) c.colors.push(n); else { $('msg').textContent = 'Paling banyak 3 warna. Tekan warna yang dipilih untuk buang.'; return; } }
+  $('msg').textContent = ''; render(); if (n) document.querySelector(`[data-i="${el.dataset.i}"] [data-c="${n}"]`)?.focus({ preventScroll: true });
+};
+
+// ─── SAVE ────────────────────────────────────────────────
+// The upload key is typed once per phone instead of sitting in this public page.
+const KEY = 'upload_preset';
+async function upload(blob) {
+  const cloud = all().map(p => (p.image || '').match(/res\.cloudinary\.com\/([^/]+)\//)?.[1]).find(Boolean); if (!cloud) throw Error('Akaun Cloudinary tak dijumpai');
+  let preset = localStorage.getItem(KEY); if (!preset) { preset = (prompt('Kali pertama di phone ini: masukkan kod upload daripada admin') || '').trim(); if (!preset) throw Error('Kod upload diperlukan'); }
+  const fd = new FormData(); fd.append('file', blob, 'kasut'); fd.append('upload_preset', preset);
+  const r = await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(cloud)+'/image/upload', { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.secure_url) { const t = j.error?.message || 'HTTP '+r.status; if (/preset/i.test(t)) { localStorage.removeItem(KEY); throw Error('Kod upload salah. Tekan Simpan dan cuba lagi.'); } throw Error(t); }
+  localStorage.setItem(KEY, preset); return j.secure_url;
+}
+$('btnSave').onclick = async () => {
+  if (busy) return; const err = t => { $('msg').textContent = t; }, m = chosen(), retail = +$('retail').value, orig = $('orig').value.trim(), each = $('each').value.trim(); err('');
+  if (!loaded) return err('Data belum siap dimuatkan. Semak internet, dan cuba lagi.');
+  if (!m) return err('Pilih model dulu, atau isi brand dan nama model baru.');
+  if (!(retail > 0) || (orig && !(+orig > 0))) return err('Semak harga. Tulis nombor sahaja, contoh 100.');
+  if (orig && +orig < retail) return err('Harga asal lebih rendah daripada harga jual. Semak semula.');
+  if (!on.size) return err('Pilih sekurang-kurangnya satu saiz.');
+  if (!/^[1-9]\d{0,2}$/.test(each)) return err('Isi berapa pasang setiap saiz, contoh 10.');
+  if (!cards.length) return err('Pilih gambar dulu.');
+  const no = cards.findIndex(c => !c.colors.length); if (no >= 0) { document.querySelector(`[data-i="${no}"]`).scrollIntoView({ block: 'center' }); return err('Gambar '+(no + 1)+' belum ada warna.'); }
+  if (!confirm(`${cards.length} kasut ${m.brand} ${m.model}, harga RM${retail}.\nTerus keluar di dua-dua website. Simpan?`)) return;
+  busy = true; $('btnSave').disabled = true;
+  try {
+    for (const [i, c] of cards.entries()) { $('btnSave').textContent = `Upload gambar ${i + 1} / ${cards.length}...`; c.image ||= await upload(c.blob); }
+    $('btnSave').textContent = 'Menyimpan...'; assignCodes(); // someone else may have added shoes meanwhile
+    const u = {}, now = Date.now(), sizes = Object.fromEntries(SIZES.map(z => [z, on.has(z) ? +each : 0]));
+    const rows = cards.map((c, i) => { const color = c.colors.join(' '); return { code: c.code, name: [m.brand, m.model, color].join(' '), brand: m.brand, model: m.model, color, image: c.image, priceOriginal: orig, priceRetail: String(retail), priceBorong50: '', priceBorong100: '', status: 'live', sizes, createdAt: now + i, updatedAt: now + i }; });
+    rows.forEach(r => { u[push(ref(db, 'products')).key] = r; });
+    await update(ref(db, 'products'), u);
+    push(ref(db, 'activity'), { user: me.email, product: 'TAMBAH '+m.brand+' '+m.model, size: '-', delta: rows.length, newVal: rows.length, time: now }).catch(() => {});
+    Object.assign(products, u); cards.forEach(c => URL.revokeObjectURL(c.url)); cards = [];
+    fillModels(Object.keys(u)[0]); $('newModel').hidden = true; $('brand').value = $('mname').value = '';
+    $('done').innerHTML = `<div class="card ok"><b>${rows.length} kasut dah masuk dua-dua website</b>${rows.map(r => `<p><span class="code">${esc(r.code)}</span> ${esc(r.name)}</p>`).join('')}<p style="margin-top:8px"><a href="order.html">Pergi ke page order</a></p></div>`;
+  } catch (e) { err('Belum disimpan: '+e.message+'\nKerja kau masih ada di sini. Cuba tekan Simpan sekali lagi.'); }
+  busy = false; $('btnSave').disabled = false; render();
+};
+</script>
+</body>
+</html>
