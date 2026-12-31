@@ -42,6 +42,14 @@
   .dup { background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:9px 12px; margin-top:10px; font-size:15px; }
   .big { width:100%; min-height:52px; margin-top:20px; font-size:17px; }
   a { color:inherit; }
+
+  /* links between the admin pages, same on host, order, tambah and dashboard */
+  .panel { background:#15181a; } .panel-in { display:flex; align-items:center; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:1100px; margin:0 auto; padding:6px 14px; }
+  .panel a { flex:none; display:flex; align-items:center; gap:7px; min-height:40px; padding:0 13px; border-radius:8px; color:#e6e9e7; font-size:14px; font-weight:600; text-decoration:none; white-space:nowrap; }
+  .panel a:hover { background:#2a2f32; } .panel a[aria-current] { background:#fff; color:#15181a; } .panel i { font-style:normal; }
+  @media (max-width:560px) { .panel-in { padding:6px; } .panel a { flex:1; flex-direction:column; justify-content:center; gap:1px; padding:5px 2px; font-size:12px; } .panel i { font-size:18px; line-height:1.2; } }
+  .whoami { background:var(--card); border-bottom:1px solid var(--line); } .whoami div { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; font-size:14px; color:var(--soft); }
+  .whoami span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .whoami b { color:var(--ink); } .whoami button { min-height:34px; padding:4px 12px; font-size:14px; flex:none; }
 </style>
 </head>
 <body>
@@ -53,6 +61,8 @@
   <button class="go" id="btnLogin">Masuk</button><div class="err" id="loginMsg" role="alert"></div>
 </section>
 
+<div id="bars" hidden><div class="panel" id="panel" role="navigation" aria-label="Panel admin"><div class="panel-in"><a href="host.html"><i aria-hidden="true">📦</i>Stok</a><a href="order.html"><i aria-hidden="true">🧾</i>Order supplier</a><a href="tambah.html" aria-current=page><i aria-hidden="true">➕</i>Tambah kasut</a><a href="dashboard.html"><i aria-hidden="true">📊</i>Dashboard</a></div></div>
+<div class="whoami"><div class="wrap"><span id="whoami"></span><button id="btnLogout"><span aria-hidden="true">🚪</span> Log keluar</button></div></div></div>
 <div id="app" class="wrap" hidden>
   <h1>Tambah kasut ke catalogue</h1>
   <p class="hint">Kod dan nama dibuat sendiri. Lepas simpan, kasut terus keluar di abebundlestore.com dan matbundle.com.</p>
@@ -140,13 +150,17 @@ function assignCodes() {
 // ─── LOGIN ───────────────────────────────────────────────
 $('btnLogin').onclick = async () => { $('loginMsg').textContent = ''; try { await signInWithEmailAndPassword(auth, $('email').value.trim(), $('pass').value); } catch (e) { $('loginMsg').textContent = 'Tak dapat log masuk. Semak email dan password.\n'+(e.code || e.message); } };
 $('pass').onkeydown = e => { if (e.key === 'Enter') $('btnLogin').click(); };
+// Reload so nothing of the previous account stays in memory
+$('btnLogout').onclick = async () => { if (!confirm('Log keluar daripada '+me.email+'?')) return; await signOut(auth); location.reload(); };
 onAuthStateChanged(auth, async user => {
-  $('app').hidden = true; $('login').hidden = false; if (!user) return;
+  $('app').hidden = $('bars').hidden = true; $('login').hidden = false; if (!user) return;
+  let u;
   try {
-    const u = (await get(ref(db, 'users/'+user.uid))).val();
+    u = (await get(ref(db, 'users/'+user.uid))).val();
     if (!u || !['admin', 'admin_bos'].includes(u.role)) { await signOut(auth); $('loginMsg').textContent = 'Akaun ini tiada akses. Minta admin tukar kepada Admin Bos.'; return; }
   } catch (e) { $('loginMsg').textContent = 'Tak dapat semak akaun: '+e.message; return; }
-  me = user; $('login').hidden = true; $('app').hidden = false; paintSizes();
+  me = user; $('login').hidden = true; $('app').hidden = $('bars').hidden = false;
+  $('whoami').innerHTML = `<b>${u.role === 'admin' ? 'ADMIN' : 'ADMIN BOS'}</b> ${esc(user.email)}`; paintSizes();
   onValue(ref(db, 'products'), s => { products = s.val() || {}; loaded = true; if (!busy) { fillModels(); render(); } });
 });
 

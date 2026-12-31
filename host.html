@@ -214,6 +214,13 @@
     .price-grid { grid-template-columns: 1fr 1fr; }
     .filter-select { min-width: 100px; }
   }
+
+  /* links between the admin pages, same on host, order, tambah and dashboard */
+  .panel { background:#15181a; } .panel-in { display:flex; align-items:center; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:1100px; margin:0 auto; padding:6px 14px; }
+  .panel a { flex:none; display:flex; align-items:center; gap:7px; min-height:40px; padding:0 13px; border-radius:8px; color:#e6e9e7; font-size:14px; font-weight:600; text-decoration:none; white-space:nowrap; }
+  .panel a:hover { background:#2a2f32; } .panel a[aria-current] { background:#fff; color:#15181a; } .panel i { font-style:normal; }
+  @media (max-width:560px) { .panel-in { padding:6px; } .panel a { flex:1; flex-direction:column; justify-content:center; gap:1px; padding:5px 2px; font-size:12px; } .panel i { font-size:18px; line-height:1.2; } }
+  .panel { border-bottom:1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -246,6 +253,7 @@
     </div>
   </div>
 
+<div class="panel" id="panel" role="navigation" aria-label="Panel admin" style="display:none"><div class="panel-in"><a href="host.html" aria-current=page><i aria-hidden="true">📦</i>Stok</a><a href="order.html"><i aria-hidden="true">🧾</i>Order supplier</a><a href="tambah.html"><i aria-hidden="true">➕</i>Tambah kasut</a><a href="dashboard.html"><i aria-hidden="true">📊</i>Dashboard</a></div></div>
   <div class="main">
     <div class="tabs">
       <button class="tab active" onclick="switchTab('stock',this)">📦 Stock</button>
@@ -547,6 +555,7 @@ onAuthStateChanged(auth, async function(user) {
       document.getElementById('btnAddProduct').style.display = 'block';
       document.getElementById('usersTab').style.display = 'block';
     }
+    document.getElementById('panel').style.display = isAdmin||isAdminBos ? 'block' : 'none'; // hosts only adjust stock
     buildSizesEditor();
     buildSizeFilterChips();
     buildStatusFilterChips();
