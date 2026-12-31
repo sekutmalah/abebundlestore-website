@@ -95,6 +95,9 @@
   .owe { background:#fde4e1; color:#8f1d16; border-radius:6px; padding:1px 7px; font-size:14px; font-weight:700; white-space:nowrap; }
   .owebar { display:flex; justify-content:space-between; align-items:center; width:100%; margin-top:10px; background:#fde4e1; border:2px solid #e39a93; color:#8f1d16; text-align:left; }
   .cust .pay { width:100%; margin:4px 0 8px; } .cust .pay.no { background:#fde4e1; border-color:#e39a93; color:#8f1d16; } .cust.owes { border:2px solid #e39a93; background:var(--card); }
+  .top button { padding:8px 11px; }
+  .bcard { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; } .bcard.on { border:2px solid var(--go); } .bcard h3 { font-size:18px; overflow-wrap:anywhere; } .bcard p { margin:2px 0 10px; font-size:15px; color:var(--soft); }
+  .bacts { display:flex; flex-wrap:wrap; gap:8px; } .bacts button { flex:1 1 40%; padding:8px; }
   .clear { width:100%; margin-top:22px; border-color:#e0a5a0; }
   .sentbar { background:var(--go-soft); border:2px solid #79b796; border-radius:8px; padding:10px 13px; margin-top:12px; font-weight:600; }
   @media (max-width:520px) { nav button { font-size:15px; } .acts.tiles { grid-template-columns:1fr 1fr; } .tile { padding:9px; gap:8px; } .tile i { font-size:20px; } .t-pdf { grid-column:1/-1; } }
@@ -128,7 +131,7 @@
 <div class="panel" id="panel" role="navigation" aria-label="Panel admin"><div class="panel-in"><a href="host.html"><i aria-hidden="true">📦</i>Stok</a><a href="order.html" aria-current=page><i aria-hidden="true">🧾</i>Order supplier</a><a href="tambah.html"><i aria-hidden="true">➕</i>Tambah kasut</a><!-- Dashboard link hidden for now: <a href="dashboard.html"><i aria-hidden="true">📊</i>Dashboard</a> --></div></div>
 <div class="whoami"><div class="wrap"><span id="whoami"></span><button id="btnLogout"><span aria-hidden="true">🚪</span> Log keluar</button></div></div>
   <header><div class="wrap">
-    <div class="top"><select id="batch" aria-label="Batch"></select><button id="btnBatch">➕ Batch baru</button></div>
+    <div class="top"><select id="batch" aria-label="Batch"></select><button id="btnManage">⚙️ Urus</button><button id="btnBatch">➕ Baru</button></div>
     <nav role="tablist"><button role="tab" data-tab="pick"><i aria-hidden="true">👟</i> Pilih kasut</button><button role="tab" data-tab="list"><i aria-hidden="true">🧾</i> Senarai <span id="nPairs"></span></button><button role="tab" data-tab="check"><i aria-hidden="true">✅</i> Semak barang</button></nav>
   </div></header>
   <main class="wrap">
@@ -164,6 +167,11 @@
 <dialog id="outDlg" aria-labelledby="oTitle">
   <div class="dh"><h2 id="oTitle"></h2><button data-close>Tutup</button></div>
   <p id="oMsg" role="status"></p><div class="stack" id="oBtns"></div>
+</dialog>
+
+<dialog id="batchDlg" aria-labelledby="bTitle">
+  <div class="dh"><h2 id="bTitle">Urus batch</h2><button data-close>Tutup</button></div>
+  <div class="rows" id="bRows"></div>
 </dialog>
 
 <dialog id="pasteDlg" aria-labelledby="pTitle">
@@ -217,6 +225,8 @@ function rebuild() {
     for (const k of ks) o = o[k] ??= {};
     if (v === null) delete o[last]; else o[last] = structuredClone(v);
   }
+  // an order that arrives for a batch someone just deleted must still be visible
+  for (const b of Object.values(state.batches)) if (!b.name && Object.keys(b.lines || {}).length) b.name = 'Batch tanpa nama';
 }
 async function save(u) {
   const e = { id: uid('o'), u };
@@ -289,9 +299,63 @@ onAuthStateChanged(auth, async user => {
 
 // ─── BATCH ───────────────────────────────────────────────
 const setBatch = id => { bid = id; localStorage.setItem('order_batch', id); };
-async function newBatch(name) { const id = uid('b'); setBatch(id); await save({ ['batches/'+id+'/name']: name, ['batches/'+id+'/createdAt']: Date.now(), ['batches/'+id+'/by']: me.email }); }
-const nextName = () => 'Batch '+(Object.keys(state.batches).length + 1);
-$('btnBatch').onclick = async () => { if (!ready) return toast('Tunggu sekejap, data belum siap dimuatkan.'); const n = prompt('Nama batch', nextName()); if (n?.trim()) { await newBatch(n.trim().slice(0, 40)); toast('Batch baru dibuka'); } };
+async function newBatch(name) { const id = uid('b'); await save({ ['batches/'+id+'/name']: name, ['batches/'+id+'/createdAt']: Date.now(), ['batches/'+id+'/by']: me.email }); setBatch(id); render(); }
+const batches = () => Object.entries(state.batches).filter(([, b]) => b.name).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+const linesOf = b => Object.values(b.lines || {});
+const when = b => b.createdAt ? new Date(b.createdAt).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+const taken = (name, but) => batches().some(([id, b]) => id !== but && b.name.trim().toLowerCase() === name.toLowerCase());
+const nextName = () => { let n = batches().length + 1; while (taken('Batch '+n)) n++; return 'Batch '+n; };
+function askName(def, but) { // no two batches with the same name
+  let msg = 'Nama batch';
+  for (;;) { const n = prompt(msg, def)?.trim().slice(0, 40); if (!n) return; if (!taken(n, but)) return n; msg = `Nama "${n}" dah digunakan. Tulis nama lain.`; def = nextName(); }
+}
+const loaded = () => ready || toast('Tunggu sekejap, data belum siap dimuatkan.');
+$('btnBatch').onclick = async () => { if (!loaded()) return; const n = askName(nextName()); if (n) { await newBatch(n); toast(n+' dibuka'); } };
+
+// Manage: open, rename, merge, delete
+let mergeFrom = '';
+$('btnManage').onclick = () => { if (!loaded()) return; mergeFrom = ''; renderBatches(); $('batchDlg').showModal(); };
+function renderBatches() {
+  const bs = batches(), src = state.batches[mergeFrom];
+  if (!src?.name) mergeFrom = '';
+  $('bTitle').textContent = mergeFrom ? `Pindahkan semua order ${src.name} ke mana?` : 'Urus batch';
+  if (mergeFrom) { $('bRows').innerHTML = bs.filter(([id, b]) => id !== mergeFrom && !b.sentAt).map(([id, b]) => `<button data-into="${esc(id)}">${esc(b.name)}, ${pairs(linesOf(b))} pasang${when(b) ? '<br><small>Dibuka '+esc(when(b))+'</small>' : ''}</button>`).join('')+'<button class="plain" data-b="back">Kembali</button>'; return; }
+  $('bRows').innerHTML = bs.map(([id, b]) => { const ls = linesOf(b), due = pairs(ls.filter(l => l.unpaid)), can = !b.sentAt && ls.length && bs.some(([i, x]) => i !== id && !x.sentAt);
+    return `<div class="bcard${id === bid ? ' on' : ''}" data-id="${esc(id)}"><h3>${esc(b.name)}</h3><p>${ls.length ? `${pairs(ls)} pasang, ${new Set(ls.map(l => l.who)).size} customer` : 'Kosong'}${due ? `, ${due} belum bayar` : ''}${b.sentAt ? '<br>📦 Dah hantar' : ''}${when(b) ? '<br>Dibuka '+esc(when(b)) : ''}</p>
+    <div class="bacts">${id === bid ? '<button disabled>Sedang dibuka</button>' : '<button class="go" data-b="open">Buka</button>'}<button data-b="name">✏️ Tukar nama</button>${can ? '<button data-b="merge">🔀 Gabung</button>' : ''}<button class="bad" data-b="del">🗑️ Padam</button></div></div>`; }).join('') || '<p class="empty">Belum ada batch.</p>';
+}
+// Written field by field, so an order someone else adds meanwhile is not lost
+function wipe(id) {
+  const gone = {}, back = {}, put = (p, v) => { gone[p] = null; back[p] = structuredClone(v); };
+  for (const [k, v] of Object.entries(state.batches[id])) { const p = 'batches/'+id+'/'+k; if (k === 'lines' || k === 'shoes') for (const c in v) put(p+'/'+c, v[c]); else put(p, v); }
+  return { gone, back };
+}
+async function deleteBatch(id) {
+  const b = state.batches[id], n = pairs(linesOf(b)), was = bid;
+  if (n > 10 || (n && b.sentAt)) { const t = prompt(`${b.name}: ${n} pasang akan dipadam sekali.\nTaip PADAM untuk sahkan.`); if (t?.trim().toUpperCase() !== 'PADAM') return; }
+  else if (!confirm(n ? `Padam ${b.name} dan ${n} pasang di dalamnya?` : `Padam ${b.name}? Batch ini kosong.`)) return;
+  const { gone, back } = wipe(id); $('batchDlg').close(); await save(gone);
+  toast(b.name+' dipadam', async () => { await save(back); setBatch(was); render(); toast(b.name+' dipulangkan'); });
+}
+async function mergeBatch(from, to) {
+  const a = state.batches[from], b = state.batches[to]; if (!a || !b || a.sentAt || b.sentAt) return;
+  const key = l => [l.who.toLowerCase(), l.k, l.size, l.qty].join('|'), have = new Set(linesOf(b).map(key)), all = Object.entries(a.lines || {}), move = all.filter(([, l]) => !have.has(key(l))), same = all.length - move.length;
+  if (!confirm(`Pindahkan ${pairs(move.map(m => m[1]))} pasang dari ${a.name} ke ${b.name}?${same ? `\n\n${same} order yang sama dah ada di ${b.name}, jadi tak dimasukkan dua kali.` : ''}\n\n${a.name} akan dipadam.`)) return;
+  const { gone, back } = wipe(from), u = { ...gone }, undo = { ...back };
+  for (const [id, l] of move) { u['batches/'+to+'/lines/'+id] = structuredClone(l); undo['batches/'+to+'/lines/'+id] = null; const sh = a.shoes?.[l.k]; if (sh && !b.shoes?.[l.k]) u['batches/'+to+'/shoes/'+l.k] = structuredClone(sh); }
+  $('batchDlg').close(); await save(u); setBatch(to); render();
+  toast(`Dah digabung ke ${b.name}`, async () => { await save(undo); setBatch(from); render(); toast('Gabungan dibatalkan'); });
+}
+$('bRows').onclick = async e => {
+  const to = e.target.closest('[data-into]')?.dataset.into, d = e.target.closest('[data-b]')?.dataset.b, id = e.target.closest('.bcard')?.dataset.id;
+  if (to) return mergeBatch(mergeFrom, to);
+  if (d === 'back') { mergeFrom = ''; return renderBatches(); }
+  if (!d || !state.batches[id]?.name) return;
+  if (d === 'open') { setBatch(id); $('batchDlg').close(); render(); }
+  if (d === 'merge') { mergeFrom = id; renderBatches(); }
+  if (d === 'del') deleteBatch(id);
+  if (d === 'name') { const n = askName(state.batches[id].name, id); if (n && n !== state.batches[id].name) await save({ ['batches/'+id+'/name']: n }); }
+};
 $('batch').onchange = e => { setBatch(e.target.value); render(); };
 
 // ─── RENDER ──────────────────────────────────────────────
@@ -299,15 +363,15 @@ let tab = 'pick', brand = '', checkQ = '', onlyOwe = false;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0, 0); });
 $('q').oninput = () => renderGrid(); $('q').onfocus = () => $('q').select();
 function render() {
-  const bs = Object.entries(state.batches).filter(([, b]) => b.name).sort((a, b) => b[1].createdAt - a[1].createdAt);
-  if (!state.batches[bid] && bs.length) setBatch((bs.find(b => !b[1].sentAt) || bs[0])[0]);
-  $('batch').innerHTML = bs.map(([id, b]) => `<option value="${esc(id)}">${esc(b.name)}${b.sentAt ? ' (dah hantar)' : ''}</option>`).join('') || '<option>Batch 1</option>';
+  const bs = batches(), twin = b => bs.filter(x => x[1].name === b.name).length > 1;
+  if (ready && !batch()?.name) setBatch((bs.find(b => !b[1].sentAt) || bs[0] || [''])[0]);
+  $('batch').innerHTML = bs.map(([id, b]) => `<option value="${esc(id)}">${esc(b.name)}, ${pairs(linesOf(b))} pasang${b.sentAt ? ' (dah hantar)' : ''}${twin(b) ? ', '+esc(when(b)) : ''}</option>`).join('') || '<option>Batch 1</option>';
   $('batch').value = batch() ? bid : 'Batch 1';
   document.body.dataset.tab = tab;
   $('nPairs').textContent = pairs(lines()) || '';
   document.querySelectorAll('nav button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === tab); $(b.dataset.tab).hidden = b.dataset.tab !== tab; });
   if (tab === 'pick') renderGrid(); if (tab === 'list') renderList(); if (tab === 'check') renderCheck();
-  if ($('sheet').open) renderLines();
+  if ($('sheet').open) renderLines(); if ($('batchDlg').open) renderBatches();
 }
 // Search takes Malay colours, and a whole WhatsApp message pasted from the catalogue or website
 const MALAY = { putih:['white'], hitam:['black'], merah:['red','burgundy'], biru:['blue','navy'], hijau:['green','mint','teal','olive','lime'], kuning:['yellow','volt'], kelabu:['grey','silver'], coklat:['brown'], oren:['orange','coral','peach'], ungu:['purple','lilac','lavender','violet','mauve'], krim:['cream','beige'], emas:['gold'], perak:['silver'], biege:['beige'], gray:['grey'] };
