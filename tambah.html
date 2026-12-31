@@ -40,6 +40,8 @@
   .chips button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
   .sizes { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; } .sizes button { padding:0; } .sizes button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
   .dup { background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:9px 12px; margin-top:10px; font-size:15px; }
+  .src { display:flex; gap:8px; margin-top:12px; } .src button { flex:1; min-height:56px; border-width:2px; } .src .cam { background:var(--go-soft); border-color:#79b796; }
+  @media (hover:hover) and (pointer:fine) { .src .cam { display:none; } } /* computers have no rear camera to open */
   .big { width:100%; min-height:52px; margin-top:20px; font-size:17px; }
   a { color:inherit; }
 
@@ -84,9 +86,11 @@
   <label for="each">Berapa pasang setiap saiz</label><input id="each" inputmode="numeric" value="10" maxlength="3">
 
   <h2>3. Gambar dan warna</h2>
-  <p class="hint">Satu gambar untuk satu warna. Boleh pilih banyak gambar model yang sama sekali gus.</p>
-  <label for="pics">Pilih gambar</label><input id="pics" type="file" accept="image/*" multiple>
+  <p class="hint">Satu gambar untuk satu warna. Boleh pilih banyak gambar model yang sama sekali gus. Letak seluruh kasut di tengah gambar, sebab website potong jadi petak.</p>
+  <input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="pics" type="file" accept="image/*" multiple hidden>
+  <div class="src"><button type="button" class="cam" data-src="cam"><span aria-hidden="true">📷</span> Ambil gambar</button><button type="button" data-src="pics"><span aria-hidden="true">🖼️</span> Pilih gambar</button></div>
   <div id="cards"></div>
+  <div class="src" id="more" hidden><button type="button" class="cam" data-src="cam"><span aria-hidden="true">📷</span> Ambil lagi</button><button type="button" data-src="pics"><span aria-hidden="true">🖼️</span> Pilih lagi</button></div>
 
   <div class="err" id="msg" role="alert"></div>
   <button class="go big" id="btnSave">Simpan ke website</button>
@@ -204,11 +208,14 @@ async function shrink(file) {
   const blob = t => new Promise(r => c.toBlob(r, t, .85)); let o = await blob('image/webp'); if (!o || o.type !== 'image/webp') o = await blob('image/jpeg'); // Safari can't write WebP
   return { blob: o, small: Math.min(c.width, c.height) < 500 };
 }
-$('pics').onchange = async e => {
+document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => { if (!busy) $(b.dataset.src).click(); });
+$('cam').onchange = $('pics').onchange = async e => {
+  const from = cards.length;
   const fs = [...e.target.files], bad = []; e.target.value = ''; $('msg').textContent = ''; $('done').innerHTML = '';
   if (cards.length + fs.length > 30) { $('msg').textContent = 'Paling banyak 30 gambar sekali. Kalau lebih, minta admin guna Bulk Upload.'; return; }
   for (const f of fs) { try { const s = await shrink(f); cards.push({ id: Math.random().toString(36).slice(2), ...s, url: URL.createObjectURL(s.blob), colors: [], image: '' }); render(); } catch (err) { bad.push(f.name); } }
   if (bad.length) $('msg').textContent = 'Tak boleh dibuka: '+bad.join(', ')+'. Guna JPG atau screenshot.';
+  document.querySelector(`#cards [data-i="${from}"]`)?.scrollIntoView({ block: 'start' }); // go to the new shoe so its colour can be picked
 };
 function render() {
   assignCodes(); const m = chosen();
@@ -216,6 +223,7 @@ function render() {
     ${c.dup ? `<div class="dup">Warna ini dah ada untuk model yang sama${c.dup.code ? ' ('+esc(c.dup.code)+')' : ''}. Pastikan bukan kasut yang sama.</div>` : ''}${c.small ? '<div class="dup">Gambar asal kecil, mungkin nampak kabur.</div>' : ''}
     <p class="hint" style="margin-top:10px">Tekan warna ikut turutan, yang paling banyak dulu. Paling banyak 3.</p>
     <div class="chips">${Object.entries(COLORS).map(([n, h]) => `<button type="button" data-c="${n}" aria-pressed="${c.colors.includes(n)}"><i style="background:${h}"></i>${n}</button>`).join('')}</div></div>`).join('');
+  $('more').hidden = !cards.length;
   $('btnSave').textContent = cards.length ? `Simpan ${cards.length} kasut ke website` : 'Simpan ke website';
 }
 $('cards').onclick = e => {
