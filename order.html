@@ -64,6 +64,7 @@
   .shead { display:flex; gap:12px; align-items:flex-start; } .shead > div { flex:1; min-width:0; } .shead h2 { font-size:19px; line-height:1.25; } .shead [data-close] { min-width:44px; padding:0; }
   .picbtn { padding:0; border:0; flex:none; width:96px; } #sheet .pic { width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; background:#e4e6e3; display:block; }
   .shead.zoom { flex-wrap:wrap; } .shead.zoom .picbtn { width:100%; order:3; } .shead.zoom .pic { max-height:46dvh; }
+  #sheet[open].edit { display:flex; flex-direction:column; } #sheet.edit .lines { order:1; margin-bottom:6px; } #sheet.edit form { order:2; border-top:1px solid var(--line); }
   .recent { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-top:8px; } .recent button { flex:none; padding:6px 13px; min-height:40px; } .recent button.plain { font-size:14px; }
   .last { display:grid; grid-template-columns:130px 1fr; gap:8px; margin-top:10px; } .last .go { min-height:50px; font-size:18px; } .err:empty { display:none; }
   .stay { width:100%; margin-top:8px; } .stay[aria-pressed=true] { background:var(--go-soft); border-color:var(--go); }
@@ -91,6 +92,7 @@
   .tile i { font-style:normal; font-size:24px; flex:none; } .tile small { display:block; font-weight:400; font-size:13px; margin-top:2px; }
   .t-pdf { background:#0a6b43; border-color:#0a6b43; color:#fff; } .t-wa { background:#dff7e6; border-color:#58c17d; color:#0b4a26; } .t-cust { background:#e3eefc; border-color:#7fabe6; color:#123e74; }
   .t-sent { background:#fff0cf; border-color:#e0a93a; color:#5e3c00; } .t-paste { background:#f0e8fb; border-color:#b49add; color:#432069; }
+  .clear { width:100%; margin-top:22px; border-color:#e0a5a0; }
   .sentbar { background:var(--go-soft); border:2px solid #79b796; border-radius:8px; padding:10px 13px; margin-top:12px; font-weight:600; }
   @media (max-width:520px) { nav button { font-size:15px; } .acts.tiles { grid-template-columns:1fr 1fr; } .tile { padding:9px; gap:8px; } .tile i { font-size:20px; } .t-pdf { grid-column:1/-1; } }
   nav i { font-style:normal; }
@@ -329,17 +331,27 @@ function renderList() {
   $('list').innerHTML = (ls.length ? `<div class="sum">${pairs(ls)} pasang, ${gs.length} kasut, ${new Set(ls.map(l => l.who)).size} customer</div>
     ${sent ? '<div class="sentbar">📦 Batch ini dah dihantar dan dikunci. Tekan Buka semula untuk ubah.</div>' : ''}
     <div class="acts tiles"><button class="tile t-pdf" data-do="pdf"><i aria-hidden="true">📄</i><span>PDF untuk supplier<small>Semua kasut, saiz dan jumlah</small></span></button><button class="tile t-wa" data-do="pics"><i aria-hidden="true">💬</i><span>Gambar untuk WhatsApp<small>Satu gambar untuk setiap kasut</small></span></button><button class="tile t-cust" data-do="cust"><i aria-hidden="true">👤</i><span>PDF ikut customer<small>Untuk asingkan barang</small></span></button>${sent ? `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">🔓</i><span>Buka semula batch<small>Untuk ubah order</small></span></button>` : `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">📦</i><span>Tandakan dah hantar<small>Kunci batch lepas hantar supplier</small></span></button>`}<button class="tile t-paste" data-do="paste"><i aria-hidden="true">📋</i><span>Tampal senarai<small>Masukkan banyak order sekali</small></span></button></div>
-    <div class="rows">${gs.map(g => `<button class="row" data-k="${esc(g.shoe.k)}">${imgTag(g.shoe)}<span><b>${esc(g.shoe.model)}</b><br>${esc(g.shoe.color)}, ${esc(g.shoe.code)}${labels(g).map(t => `<p>${esc(t)}</p>`).join('')}</span></button>`).join('')}</div>`
+    <div class="rows">${gs.map(g => `<button class="row" data-k="${esc(g.shoe.k)}">${imgTag(g.shoe)}<span><b>${esc(g.shoe.model)}</b><br>${esc(g.shoe.color)}, ${esc(g.shoe.code)}${labels(g).map(t => `<p>${esc(t)}</p>`).join('')}</span></button>`).join('')}</div>${sent ? '' : '<button class="bad clear" data-do="clear">🗑️ Kosongkan batch ini</button>'}`
     : '<div class="empty"><p>Belum ada order dalam batch ini.</p><div class="acts" style="justify-content:center"><button class="go" data-do="pick">Pilih kasut</button><button data-do="paste">Tampal senarai</button></div></div>');
 }
 $('list').onclick = async e => {
   const r = e.target.closest('.row'), d = e.target.closest('[data-do]')?.dataset.do;
-  if (r) openSheet(r.dataset.k);
+  if (r) openSheet(r.dataset.k, true);
+  if (d === 'clear') clearBatch();
   if (d === 'pick') { tab = 'pick'; render(); }
   if (d === 'paste') { $('pErr').textContent = ''; $('pasteDlg').showModal(); }
   if (d === 'sent') { const on = !batch().sentAt; await save({ ['batches/'+bid+'/sentAt']: on ? Date.now() : null }); toast(on ? 'Batch ditutup. Buka batch baru untuk order seterusnya.' : 'Batch dibuka semula'); }
   if (d === 'pdf') makePdf(); if (d === 'cust') makeCustomerPdf(); if (d === 'pics') makePics();
 };
+
+async function clearBatch() {
+  const b = batch(), ls = lines(), n = pairs(ls), id = bid; if (!ls.length) return;
+  if (n > 10) { const t = prompt(`${b.name}: ${n} pasang akan dibuang.\nTaip KOSONG untuk sahkan.`); if (t?.trim().toUpperCase() !== 'KOSONG') { if (t !== null) toast('Tak jadi. Tiada order dibuang.'); return; } }
+  else if (!confirm(`Buang semua ${n} pasang dalam ${b.name}?`)) return;
+  // line by line, so an order someone else adds meanwhile is not lost
+  const gone = {}, back = {}; for (const l of ls) { const p = 'batches/'+id+'/lines/'+l.id; gone[p] = null; back[p] = structuredClone(b.lines[l.id]); }
+  await save(gone); toast(`${n} pasang dibuang`, async () => { await save(back); toast('Order dipulangkan'); });
+}
 
 function renderCheck() {
   const by = new Map(); for (const l of lines()) by.has(l.who) ? by.get(l.who).push(l) : by.set(l.who, [l]);
@@ -361,12 +373,12 @@ function paintRecent() { // last customers in this batch, one tap instead of typ
 }
 function resetForm() { size = ''; qty = 1; $('otherSize').value = ''; $('sErr').textContent = ''; whoMode(false); paintSizes(); }
 const setStay = v => { stay = v; $('btnStay').setAttribute('aria-pressed', v); };
-function openSheet(k) {
+function openSheet(k, edit) { // edit: opened from the list, so show existing orders first and leave the keyboard down
   cur = shoeOf(k); if (!cur) return;
   $('sName').textContent = cur.model+' '+cur.color; $('sCode').textContent = cur.code || '';
   $('sPic').crossOrigin = 'anonymous'; $('sPic').src = !cur.img ? BLANK : thumb(cur.img, 900);
   document.querySelector('.shead').classList.remove('zoom'); setStay(false);
-  resetForm(); renderLines(); $('sheet').showModal(); $('sheet').scrollTop = 0; $('who').focus();
+  resetForm(); renderLines(); $('sheet').showModal(); $('sheet').scrollTop = 0; $('sheet').classList.toggle('edit', !!edit); if (!edit) $('who').focus();
 }
 function renderLines() {
   const ls = lines().filter(l => l.k === cur?.k).sort((a, b) => bySize(a.size, b.size));
