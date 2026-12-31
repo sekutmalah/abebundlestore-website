@@ -76,7 +76,7 @@
   .step { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; text-align:center; font-weight:700; } .step button { padding:0; font-size:20px; }
   #who { font-size:20px; font-weight:700; letter-spacing:.08em; }
   .stack { display:grid; gap:8px; margin-top:16px; }
-  .lines div { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); }
+  .lines div > span:first-child { flex:1; min-width:0; } .lines div { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); }
   #toast { display:flex; align-items:center; gap:14px; position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:12px 18px; border-radius:10px; z-index:9; max-width:92vw; width:max-content; }
   #toast button { background:none; border:0; min-height:32px; padding:0 4px; color:#8fe0b4; text-decoration:underline; text-underline-offset:3px; }
 
@@ -99,6 +99,7 @@
   .bcard { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; } .bcard.on { border:2px solid var(--go); } .bcard h3 { font-size:18px; overflow-wrap:anywhere; } .bcard p { margin:2px 0 10px; font-size:15px; color:var(--soft); }
   .bacts { display:flex; flex-wrap:wrap; gap:8px; } .bacts button { flex:1 1 40%; padding:8px; }
   #list,#check { padding-bottom:76px; } /* room so the toast never covers the last button */
+  .remark { margin-top:8px; width:100%; } .rem { color:#5c4000; background:#fdf0cd; border-radius:6px; padding:1px 7px; font-size:15px; overflow-wrap:anywhere; }
   .t-note { background:#fdf0cd; border-color:#d9b45a; color:#5c4000; }
   .clear { width:100%; margin-top:22px; border-color:#e0a5a0; }
   .sentbar { background:var(--go-soft); border:2px solid #79b796; border-radius:8px; padding:10px 13px; margin-top:12px; font-weight:600; }
@@ -157,9 +158,10 @@
       <div><label id="lQty">Pasang</label><div class="step" role="group" aria-labelledby="lQty"><button type="button" id="minus" aria-label="Kurang">−</button><span id="qty">1</span><button type="button" id="plus" aria-label="Tambah">+</button></div></div>
     </div>
     <div class="recent" id="recent"></div>
+    <input id="remark" class="remark" placeholder="Remark, kalau perlu" aria-label="Remark, kalau perlu" maxlength="60" autocomplete="off" enterkeyhint="done">
     <label id="lSize">Saiz <span class="hint" id="sizeHint"></span></label><div class="sizes" id="sizes" role="group" aria-labelledby="lSize"></div>
     <div class="err" id="sErr" role="alert"></div>
-    <div class="last"><input id="otherSize" placeholder="Saiz lain: 8UK" aria-label="Saiz lain" maxlength="12" autocomplete="off"><button class="go" id="btnAdd">Tambah</button></div>
+    <div class="last"><button type="button" id="btnOther">Saiz lain</button><button class="go" id="btnAdd">Tambah</button></div>
     <button type="button" class="stay" id="btnOwe" aria-pressed="false">Belum bayar</button>
     <button type="button" class="stay" id="btnStay" aria-pressed="false">Ramai customer untuk kasut ini</button>
   </form>
@@ -265,7 +267,7 @@ function groups() { // one entry per shoe, in the order it was first added
   for (const l of lines()) { if (!g.has(l.k)) g.set(l.k, { shoe: shoeOf(l.k), sizes: {}, n: 0 }); const x = g.get(l.k); (x.sizes[l.size] ??= []).push(l); x.n += l.qty; }
   return [...g.values()];
 }
-const labels = g => Object.keys(g.sizes).sort(bySize).map(z => { const a = g.sizes[z]; return `${z}: ${a.reduce((n, l) => n + l.qty, 0)}pcs (${a.map(l => l.who+(l.qty > 1 ? ' x'+l.qty : '')).join(', ')})`; });
+const labels = g => Object.keys(g.sizes).sort(bySize).map(z => { const a = g.sizes[z]; return `${z}: ${a.reduce((n, l) => n + l.qty, 0)}pcs (${a.map(l => l.who+(l.qty > 1 ? ' x'+l.qty : '')).join(', ')})`; }).concat(Object.values(g.sizes).flat().filter(l => l.remark).map(l => `* ${l.who} saiz ${l.size}: ${l.remark}`));
 const pairs = ls => ls.reduce((n, l) => n + l.qty, 0);
 
 // ─── LOGIN ───────────────────────────────────────────────
@@ -432,7 +434,7 @@ function renderCheck() {
   if (!$('checkQ')) { $('check').innerHTML = '<div class="sum" id="checkSum"></div><input id="checkQ" type="search" placeholder="Cari 4 digit atau kasut" aria-label="Cari customer" style="margin:12px 0 8px"><button class="stay" id="btnOnlyOwe" style="margin:0 0 12px">Belum bayar sahaja <span id="nOwe"></span></button><div class="rows" id="checkRows"></div>'; $('checkQ').oninput = e => { checkQ = e.target.value.toLowerCase().trim(); renderCheck(); }; $('btnOnlyOwe').onclick = () => { onlyOwe = !onlyOwe; renderCheck(); }; }
   const due = all.filter(l => l.unpaid); $('btnOnlyOwe').hidden = !due.length && !onlyOwe; $('btnOnlyOwe').setAttribute('aria-pressed', onlyOwe); $('nOwe').textContent = '('+pairs(due)+' pasang)';
   $('checkSum').textContent = all.length ? pairs(here)+' / '+pairs(all)+' pasang dah sampai' : '';
-  $('checkRows').innerHTML = [...by].filter(([w, ls]) => (!onlyOwe || ls.some(l => l.unpaid)) && (!checkQ || w.toLowerCase().includes(checkQ) || ls.some(l => (shoeOf(l.k).model+' '+shoeOf(l.k).color).toLowerCase().includes(checkQ)))).sort((a, b) => a[0].localeCompare(b[0])).map(([w, ls]) => { const ok = ls.every(l => l.got), due = ls.filter(l => l.unpaid); return `<div class="cust${ok ? ' done' : ''}${due.length ? ' owes' : ''}"><h3>${esc(w)}<span>${ok ? 'Lengkap' : ls.filter(l => l.got).length+' / '+ls.length}</span></h3>${ls.map(l => { const s = shoeOf(l.k); return `<label><input type="checkbox" data-l="${esc(l.id)}"${l.got ? ' checked' : ''}><span>${esc(s.model)} ${esc(s.color)}<br>${esc(s.code)}, saiz <b>${esc(l.size)}</b>${l.qty > 1 ? ' x'+l.qty : ''}${l.unpaid && due.length < ls.length ? ' <em class="owe" style="font-style:normal">Belum bayar</em>' : ''}</span></label>`; }).join('')}<button class="pay${due.length ? ' no' : ' plain hint'}" data-pay="${esc(w)}">${due.length ? '⚠️ Belum bayar '+pairs(due)+' pasang<br>Tekan bila dah bayar' : '✅ Dah bayar'}</button></div>`; }).join('') || `<p class="empty">${onlyOwe && !checkQ && all.length ? 'Semua dah bayar.' : all.length ? 'Tak jumpa.' : 'Belum ada order dalam batch ini.'}</p>`;
+  $('checkRows').innerHTML = [...by].filter(([w, ls]) => (!onlyOwe || ls.some(l => l.unpaid)) && (!checkQ || w.toLowerCase().includes(checkQ) || ls.some(l => (shoeOf(l.k).model+' '+shoeOf(l.k).color).toLowerCase().includes(checkQ)))).sort((a, b) => a[0].localeCompare(b[0])).map(([w, ls]) => { const ok = ls.every(l => l.got), due = ls.filter(l => l.unpaid); return `<div class="cust${ok ? ' done' : ''}${due.length ? ' owes' : ''}"><h3>${esc(w)}<span>${ok ? 'Lengkap' : ls.filter(l => l.got).length+' / '+ls.length}</span></h3>${ls.map(l => { const s = shoeOf(l.k); return `<label><input type="checkbox" data-l="${esc(l.id)}"${l.got ? ' checked' : ''}><span>${esc(s.model)} ${esc(s.color)}<br>${esc(s.code)}, saiz <b>${esc(l.size)}</b>${l.qty > 1 ? ' x'+l.qty : ''}${l.unpaid && due.length < ls.length ? ' <em class="owe" style="font-style:normal">Belum bayar</em>' : ''}${l.remark ? `<br><span class="rem">${esc(l.remark)}</span>` : ''}</span></label>`; }).join('')}<button class="pay${due.length ? ' no' : ' plain hint'}" data-pay="${esc(w)}">${due.length ? '⚠️ Belum bayar '+pairs(due)+' pasang<br>Tekan bila dah bayar' : '✅ Dah bayar'}</button></div>`; }).join('') || `<p class="empty">${onlyOwe && !checkQ && all.length ? 'Semua dah bayar.' : all.length ? 'Tak jumpa.' : 'Belum ada order dalam batch ini.'}</p>`;
 }
 $('check').onchange = e => { const id = e.target.dataset.l; if (id) save({ ['batches/'+bid+'/lines/'+id+'/got']: e.target.checked || null }); };
 
@@ -448,13 +450,13 @@ $('check').onclick = async e => {
 let cur = null, size = '', qty = 1, byName = false, stay = false, owe = false;
 const setOwe = v => { owe = v; $('btnOwe').setAttribute('aria-pressed', v); };
 const whoText = () => $('who').value.trim().replace(/\s+/g, ' '), whoOk = () => byName ? /[^\d\s]/.test(whoText()) : /^\d{4}$/.test(whoText());
-const paintSizes = () => { $('sizes').innerHTML = SIZES.map(z => `<button type="button" data-z="${z}" aria-pressed="${z === size}">${z}</button>`).join(''); $('qty').textContent = qty; $('sizeHint').textContent = whoOk() ? 'Tekan saiz, terus masuk' : ''; };
+const paintSizes = () => { $('sizes').innerHTML = SIZES.map(z => `<button type="button" data-z="${z}" aria-pressed="${z === size}">${z}</button>`).join(''); $('btnOther').textContent = size && !SIZES.includes(size) ? 'Saiz '+size : 'Saiz lain'; $('qty').textContent = qty; $('sizeHint').textContent = whoOk() ? 'Tekan saiz, terus masuk' : ''; };
 function whoMode(name) { byName = name; const w = $('who'); w.value = ''; w.maxLength = name ? 20 : 4; w.inputMode = name ? 'text' : 'numeric'; document.querySelector('label[for=who]').textContent = name ? 'Nama customer' : '4 digit phone'; $('who').enterKeyHint = 'done'; paintRecent(); }
 function paintRecent() { // last customers in this batch, one tap instead of typing again
   const seen = [...new Set(lines().sort((a, b) => b.at - a.at).map(l => l.who))].slice(0, 4);
   $('recent').innerHTML = seen.map(w => `<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join('')+`<button type="button" class="plain" id="useName">${byName ? 'Guna 4 digit' : 'Guna nama'}</button>`;
 }
-function resetForm() { setOwe(false); size = ''; qty = 1; $('otherSize').value = ''; $('sErr').textContent = ''; whoMode(false); paintSizes(); }
+function resetForm() { setOwe(false); size = ''; qty = 1; $('remark').value = ''; $('sErr').textContent = ''; whoMode(false); paintSizes(); }
 const setStay = v => { stay = v; $('btnStay').setAttribute('aria-pressed', v); };
 function openSheet(k, edit) { // edit: opened from the list, so show existing orders first and leave the keyboard down
   cur = typeof k === 'string' ? shoeOf(k) : k; if (!cur) return;
@@ -465,18 +467,21 @@ function openSheet(k, edit) { // edit: opened from the list, so show existing or
 }
 function renderLines() {
   const ls = lines().filter(l => l.k === cur?.k).sort((a, b) => bySize(a.size, b.size));
-  $('sLines').innerHTML = ls.length ? '<label>Dah ditambah</label>'+ls.map(l => `<div><span><b>${esc(l.size)}</b> untuk ${esc(l.who)}${l.qty > 1 ? ' x'+l.qty : ''}${l.unpaid ? ' <span class="owe">Belum bayar</span>' : ''}</span><button class="plain bad" data-del="${esc(l.id)}">Buang</button></div>`).join('') : '';
+  $('sLines').innerHTML = ls.length ? '<label>Dah ditambah</label>'+ls.map(l => `<div><span><b>${esc(l.size)}</b> untuk ${esc(l.who)}${l.qty > 1 ? ' x'+l.qty : ''}${l.unpaid ? ' <span class="owe">Belum bayar</span>' : ''}${l.remark ? `<br><span class="rem">${esc(l.remark)}</span>` : ''}</span><button class="plain" data-rem="${esc(l.id)}">Remark</button><button class="plain bad" data-del="${esc(l.id)}">Buang</button></div>`).join('') : '';
 }
-$('sizes').onclick = e => { const z = e.target.dataset.z; if (!z || busy) return; size = z; $('otherSize').value = ''; $('sErr').textContent = ''; paintSizes(); if (whoOk()) submit(); else $('who').focus(); };
+$('sizes').onclick = e => { const z = e.target.dataset.z; if (!z || busy) return; size = z; $('sErr').textContent = ''; paintSizes(); if (whoOk()) submit(); else $('who').focus(); };
 $('who').oninput = () => paintSizes(); $('btnOwe').onclick = () => { setOwe(!owe); if (!whoOk()) $('who').focus(); }; $('btnStay').onclick = () => { setStay(!stay); if (!whoOk()) $('who').focus(); }; $('picBtn').onclick = () => document.querySelector('.shead').classList.toggle('zoom');
-$('otherSize').oninput = e => { size = e.target.value.trim(); paintSizes(); };
+$('btnOther').onclick = () => { if (busy) return; const z = prompt('Saiz lain. Contoh: 47, 6.5 atau 8UK', SIZES.includes(size) ? '' : size)?.trim().slice(0, 12); if (!z) return; size = z; $('sErr').textContent = ''; paintSizes(); if (whoOk()) submit(); else $('who').focus(); };
+$('remark').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }; // Done only closes the keyboard, the size still has to be tapped
 $('minus').onclick = () => { qty = Math.max(1, qty - 1); paintSizes(); }; $('plus').onclick = () => { qty = Math.min(99, qty + 1); paintSizes(); };
 $('recent').onclick = e => {
   if (e.target.id === 'useName') { whoMode(!byName); paintSizes(); $('who').focus(); return; }
   const w = e.target.dataset.w; if (!w || busy) return;
   whoMode(!/^\d{4}$/.test(w)); $('who').value = w; $('who').blur(); paintSizes(); if (size) submit();
 };
-$('sLines').onclick = async e => { const id = e.target.dataset.del; if (!id) return; const l = batch().lines[id]; if (confirm(`Buang saiz ${l.size} untuk ${l.who}?`)) await save({ ['batches/'+bid+'/lines/'+id]: null }); };
+$('sLines').onclick = async e => {
+  const m = e.target.dataset.rem; if (m) { const l = batch().lines[m], t = prompt(`Remark untuk ${l.who}, saiz ${l.size}. Kosongkan untuk buang.`, l.remark || ''); if (t !== null) await save({ ['batches/'+bid+'/lines/'+m+'/remark']: t.trim().replace(/\s+/g, ' ').slice(0, 60) || null }); return; }
+  const id = e.target.dataset.del; if (!id) return; const l = batch().lines[id]; if (confirm(`Buang saiz ${l.size} untuk ${l.who}?`)) await save({ ['batches/'+bid+'/lines/'+id]: null }); };
 // A shoe nobody has a photo of: kept by name only, in this batch only
 const note = (model, color) => { model = model.trim().replace(/\s+/g, ' ').slice(0, 40); color = color.trim().replace(/\s+/g, ' ').slice(0, 40); return { k: 'nota_'+(model+' '+color).toLowerCase().replace(/[^a-z0-9]+/g, '_'), model, color, code: 'NOTA', img: '' }; };
 function writeNote() {
@@ -494,7 +499,8 @@ async function add() {
   if (!size) return err('Pilih saiz dulu.');
   if (!whoOk()) { $('who').focus(); return err(byName ? 'Tulis nama customer.' : 'Isi 4 digit belakang nombor phone.'); }
   if (lines().some(l => l.k === cur.k && l.size === size && l.who.toLowerCase() === who.toLowerCase()) && !confirm(`${who} dah ada order kasut ini saiz ${size}. Tambah lagi?`)) return;
-  const line = { k: cur.k, size, who, qty, at: Date.now(), by: me.email, ...(owe && { unpaid: true }) }, shoe = copyShoe(cur), id = uid('l');
+  const remark = $('remark').value.trim().replace(/\s+/g, ' ');
+  const line = { k: cur.k, size, who, qty, at: Date.now(), by: me.email, ...(owe && { unpaid: true }), ...(remark && { remark }) }, shoe = copyShoe(cur), id = uid('l');
   if (!batch()) await newBatch(nextName());
   await save({ ['batches/'+bid+'/shoes/'+cur.k]: shoe, ['batches/'+bid+'/lines/'+id]: line });
   const path = 'batches/'+bid+'/lines/'+id;
@@ -606,7 +612,7 @@ const makeCustomerPdf = run(async () => {
       if (first && i) { x.fillStyle = '#15181a'; x.fillRect(M, y - 23, W - M * 2, 1.5); } x.fillStyle = '#15181a';
       if (first) { x.font = `800 26px ${FONT}`; x.fillText(l.who, cols[0], y, 155); }
       if (l.unpaid) { x.fillStyle = '#b3261e'; x.font = `800 19px ${FONT}`; x.fillText('BELUM', W - M - 62, y - 9, 62); x.fillText('BAYAR', W - M - 62, y + 11, 62); x.fillStyle = '#15181a'; }
-      x.font = `500 24px ${FONT}`; x.fillText(s.code, cols[1], y, 160); x.fillText(s.model, cols[2], y, 305); x.fillText(s.color, cols[3], y, 220); x.font = `800 26px ${FONT}`; x.fillText(l.size, cols[4], y, 88); x.fillText(l.qty, cols[5], y);
+      x.font = `500 24px ${FONT}`; x.fillText(s.code, cols[1], y, 160); const up = l.remark ? 8 : 0; x.fillText(s.model, cols[2], y - up, 305); x.fillText(s.color, cols[3], y - up, 220); if (up) { x.font = `600 17px ${FONT}`; x.fillStyle = '#6b4a00'; x.fillText('Remark: '+l.remark, cols[2], y + 13, 535); x.fillStyle = '#15181a'; } x.font = `800 26px ${FONT}`; x.fillText(l.size, cols[4], y, 88); x.fillText(l.qty, cols[5], y);
       x.lineWidth = 2; x.strokeRect(cols[6] + 2, y - 14, 28, 28); if (l.got) { x.beginPath(); x.lineWidth = 5; x.moveTo(cols[6] + 7, y); x.lineTo(cols[6] + 14, y + 8); x.lineTo(cols[6] + 26, y - 9); x.stroke(); } });
     blobs.push(await jpeg(c));
   }
