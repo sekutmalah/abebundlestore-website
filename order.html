@@ -61,16 +61,23 @@
   dialog { border:0; margin:auto auto 0; width:100%; max-width:560px; max-height:94dvh; overflow-y:auto; border-radius:16px 16px 0 0; padding:16px 16px 24px; color:var(--ink); }
   dialog::backdrop { background:#0009; }
   @media (min-width:640px) { dialog { margin:auto; border-radius:16px; } }
+  .shead { display:flex; gap:12px; align-items:flex-start; } .shead > div { flex:1; min-width:0; } .shead h2 { font-size:19px; line-height:1.25; } .shead [data-close] { min-width:44px; padding:0; }
+  .picbtn { padding:0; border:0; flex:none; width:96px; } #sheet .pic { width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; background:#e4e6e3; display:block; }
+  .shead.zoom { flex-wrap:wrap; } .shead.zoom .picbtn { width:100%; order:3; } .shead.zoom .pic { max-height:46dvh; }
+  .recent { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-top:8px; } .recent button { flex:none; padding:6px 13px; min-height:40px; } .recent button.plain { font-size:14px; }
+  .last { display:grid; grid-template-columns:130px 1fr; gap:8px; margin-top:10px; } .last .go { min-height:50px; font-size:18px; } .err:empty { display:none; }
+  .stay { width:100%; margin-top:8px; } .stay[aria-pressed=true] { background:var(--go-soft); border-color:var(--go); }
+  .stay::before { content:'☐ '; } .stay[aria-pressed=true]::before { content:'☑ '; }
   .dh { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; } .dh h2 { font-size:20px; line-height:1.25; }
-  #sheet .pic { width:100%; max-height:34dvh; object-fit:cover; border-radius:10px; background:#e4e6e3; display:block; }
   .sizes { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
-  .sizes button { padding:0; font-size:17px; } .sizes button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sizes button { padding:0; font-size:19px; min-height:50px; } .sizes button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
   .two { display:grid; grid-template-columns:1fr 150px; gap:12px; }
   .step { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; text-align:center; font-weight:700; } .step button { padding:0; font-size:20px; }
   #who { font-size:20px; font-weight:700; letter-spacing:.08em; }
   .stack { display:grid; gap:8px; margin-top:16px; }
   .lines div { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); }
-  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:12px 18px; border-radius:10px; z-index:9; max-width:92vw; width:max-content; }
+  #toast { display:flex; align-items:center; gap:14px; position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:12px 18px; border-radius:10px; z-index:9; max-width:92vw; width:max-content; }
+  #toast button { background:none; border:0; min-height:32px; padding:0 4px; color:#8fe0b4; text-decoration:underline; text-underline-offset:3px; }
 
   /* links between the admin pages, same on host, order, tambah and dashboard */
   .panel { background:#15181a; } .panel-in { display:flex; align-items:center; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:1100px; margin:0 auto; padding:6px 14px; }
@@ -86,6 +93,20 @@
   .t-sent { background:#fff0cf; border-color:#e0a93a; color:#5e3c00; } .t-paste { background:#f0e8fb; border-color:#b49add; color:#432069; }
   .sentbar { background:var(--go-soft); border:2px solid #79b796; border-radius:8px; padding:10px 13px; margin-top:12px; font-weight:600; }
   @media (max-width:520px) { nav button { font-size:15px; } .acts.tiles { grid-template-columns:1fr 1fr; } .tile { padding:9px; gap:8px; } .tile i { font-size:20px; } .t-pdf { grid-column:1/-1; } }
+  nav i { font-style:normal; }
+  /* Phone: tabs at the thumb, search always in reach, sheet at the top so the keyboard never covers it */
+  @media (max-width:640px) {
+    header { position:static; border-bottom:0; } .top { padding:8px 0; }
+    nav { position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--card); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+    nav button { font-size:13px; min-height:58px; padding:5px 2px; border-bottom:0; border-top:3px solid transparent; } nav button[aria-selected=true] { border-top-color:var(--go); } nav i { display:block; font-size:20px; line-height:1.2; }
+    #nPairs:not(:empty) { background:var(--go); color:#fff; border-radius:20px; padding:1px 7px; margin-left:2px; }
+    body:not([data-tab=list]) .whoami, #pick .newshoe { display:none; }
+    .grid { grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); }
+    main.wrap { padding-top:0; padding-bottom:100px; } #list, #check { padding-top:12px; }
+    .find { position:sticky; top:0; z-index:4; background:var(--bg); margin:0 -14px; padding:8px 14px 0; } .brands { padding:8px 0; }
+    #sheet { margin:0 auto auto; border-radius:0 0 16px 16px; padding:12px 14px 16px; max-height:100dvh; } #sheet label { margin-top:10px; }
+    #toast { bottom:calc(74px + env(safe-area-inset-bottom)); }
+  }
 </style>
 </head>
 <body>
@@ -103,13 +124,13 @@
 <div class="whoami"><div class="wrap"><span id="whoami"></span><button id="btnLogout"><span aria-hidden="true">🚪</span> Log keluar</button></div></div>
   <header><div class="wrap">
     <div class="top"><select id="batch" aria-label="Batch"></select><button id="btnBatch">➕ Batch baru</button></div>
-    <nav role="tablist"><button role="tab" data-tab="pick">👟 Pilih kasut</button><button role="tab" data-tab="list">🧾 Senarai <span id="nPairs"></span></button><button role="tab" data-tab="check">✅ Semak barang</button></nav>
+    <nav role="tablist"><button role="tab" data-tab="pick"><i aria-hidden="true">👟</i> Pilih kasut</button><button role="tab" data-tab="list"><i aria-hidden="true">🧾</i> Senarai <span id="nPairs"></span></button><button role="tab" data-tab="check"><i aria-hidden="true">✅</i> Semak barang</button></nav>
   </div></header>
   <main class="wrap">
     <div class="note" id="localNote" hidden>Database belum benarkan page ini menyimpan. Order disimpan dalam phone ini sahaja, dan orang lain belum nampak. Jangan clear data browser.</div>
     <section id="pick">
-      <input id="q" type="search" placeholder="Cari model, warna atau kod" aria-label="Cari kasut">
-      <div class="brands" id="brands"></div>
+      <div class="find"><input id="q" type="search" placeholder="Cari: samba putih, kod, atau tampal mesej" aria-label="Cari kasut" autocomplete="off" enterkeyhint="search">
+      <div class="brands" id="brands"></div></div>
       <a class="newshoe" href="tambah.html" target="_blank">Kasut tiada di sini? Tambah ke catalogue</a>
       <div class="grid" id="grid"></div>
     </section>
@@ -119,19 +140,17 @@
 </div>
 
 <dialog id="sheet" aria-labelledby="sName">
-  <div class="dh"><div><h2 id="sName"></h2><span class="hint" id="sCode"></span></div><button data-close>Tutup</button></div>
-  <img class="pic" id="sPic" alt="">
+  <div class="shead"><button type="button" class="picbtn" id="picBtn" aria-label="Besarkan gambar"><img class="pic" id="sPic" alt=""></button><div><h2 id="sName"></h2><span class="hint" id="sCode"></span></div><button data-close aria-label="Tutup">✕</button></div>
   <form id="addForm">
-    <label id="lSize">Saiz</label><div class="sizes" id="sizes" role="group" aria-labelledby="lSize"></div>
-    <input id="otherSize" placeholder="Saiz lain, contoh 8UK" aria-label="Saiz lain" style="margin-top:6px" maxlength="12">
     <div class="two">
-      <div><label for="who">4 digit phone</label><input id="who" inputmode="numeric" autocomplete="off" maxlength="4"></div>
+      <div><label for="who">4 digit phone</label><input id="who" inputmode="numeric" autocomplete="off" maxlength="4" enterkeyhint="done"></div>
       <div><label id="lQty">Pasang</label><div class="step" role="group" aria-labelledby="lQty"><button type="button" id="minus" aria-label="Kurang">−</button><span id="qty">1</span><button type="button" id="plus" aria-label="Tambah">+</button></div></div>
     </div>
-    <button type="button" class="plain" id="lastWho" hidden></button>
-    <button type="button" class="plain" id="useName">Tiada nombor, guna nama</button>
+    <div class="recent" id="recent"></div>
+    <label id="lSize">Saiz <span class="hint" id="sizeHint"></span></label><div class="sizes" id="sizes" role="group" aria-labelledby="lSize"></div>
     <div class="err" id="sErr" role="alert"></div>
-    <div class="stack"><button class="go" id="btnAdd">Tambah</button><button type="button" id="btnMore">Tambah, dan sambung kasut ini</button></div>
+    <div class="last"><input id="otherSize" placeholder="Saiz lain: 8UK" aria-label="Saiz lain" maxlength="12" autocomplete="off"><button class="go" id="btnAdd">Tambah</button></div>
+    <button type="button" class="stay" id="btnStay" aria-pressed="false">Ramai customer untuk kasut ini</button>
   </form>
   <div class="lines" id="sLines"></div>
 </dialog>
@@ -148,7 +167,7 @@
   <div class="err" id="pErr" role="alert"></div>
   <div class="stack"><button class="go" id="btnPaste">Masukkan</button></div>
 </dialog>
-<div id="toast" role="status" hidden></div>
+<div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo" hidden>Batal</button></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
@@ -171,7 +190,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+'
 const uid = p => p+Date.now().toString(36)+Math.random().toString(36).slice(2, 7);
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 let toastT;
-const toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3500); };
+const toast = (t, undo) => { $('toastText').textContent = t; $('undo').hidden = !undo; $('undo').onclick = () => { $('toast').hidden = true; undo(); }; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, undo ? 7000 : 3500); };
 
 // ─── PHONE STORAGE ───────────────────────────────────────
 const idb = new Promise((ok, no) => { const r = indexedDB.open('order-supplier', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -272,26 +291,37 @@ $('batch').onchange = e => { setBatch(e.target.value); render(); };
 // ─── RENDER ──────────────────────────────────────────────
 let tab = 'pick', brand = '', checkQ = '';
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollTo(0, 0); });
-$('q').oninput = () => renderGrid();
+$('q').oninput = () => renderGrid(); $('q').onfocus = () => $('q').select();
 function render() {
   const bs = Object.entries(state.batches).filter(([, b]) => b.name).sort((a, b) => b[1].createdAt - a[1].createdAt);
   if (!state.batches[bid] && bs.length) setBatch((bs.find(b => !b[1].sentAt) || bs[0])[0]);
   $('batch').innerHTML = bs.map(([id, b]) => `<option value="${esc(id)}">${esc(b.name)}${b.sentAt ? ' (dah hantar)' : ''}</option>`).join('') || '<option>Batch 1</option>';
   $('batch').value = batch() ? bid : 'Batch 1';
+  document.body.dataset.tab = tab;
   $('nPairs').textContent = pairs(lines()) || '';
   document.querySelectorAll('nav button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === tab); $(b.dataset.tab).hidden = b.dataset.tab !== tab; });
   if (tab === 'pick') renderGrid(); if (tab === 'list') renderList(); if (tab === 'check') renderCheck();
   if ($('sheet').open) renderLines();
 }
+// Search takes Malay colours, and a whole WhatsApp message pasted from the catalogue or website
+const MALAY = { putih:['white'], hitam:['black'], merah:['red','burgundy'], biru:['blue','navy'], hijau:['green','mint','teal','olive','lime'], kuning:['yellow','volt'], kelabu:['grey','silver'], coklat:['brown'], oren:['orange','coral','peach'], ungu:['purple','lilac','lavender','violet','mauve'], krim:['cream','beige'], emas:['gold'], perak:['silver'], biege:['beige'], gray:['grey'] };
+function search(all, text) {
+  const q = text.toLowerCase().trim(); if (!q) return all;
+  const has = c => c && new RegExp('(^|[^a-z0-9-])'+c.toLowerCase()+'($|[^a-z0-9-])').test(q);
+  const code = all.filter(s => has(s.code)); if (code.length) return code;
+  if (q.length > 25) { const named = all.filter(s => s.name && q.includes(s.name.toLowerCase())), top = Math.max(...named.map(s => s.name.length)); if (named.length) return named.filter(s => s.name.length === top); }
+  const words = q.split(/\s+/).map(w => MALAY[w] || [w]);
+  return all.filter(s => { const t = (s.name+' '+s.model+' '+s.color+' '+s.code).toLowerCase(); return words.every(o => o.some(w => t.includes(w))); });
+}
 function renderGrid() {
   const all = shoes(), brands = [...new Set(all.map(s => s.brand))];
   $('brands').innerHTML = ['', ...brands].map(b => `<button data-b="${esc(b)}" aria-pressed="${b === brand}">${esc(b || 'Semua')}</button>`).join('');
-  const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean), n = {};
+  const n = {};
   for (const l of lines()) n[l.k] = (n[l.k] || 0) + l.qty;
-  const show = all.filter(s => (!brand || s.brand === brand) && words.every(w => (s.name+' '+s.model+' '+s.color+' '+s.code).toLowerCase().includes(w)));
-  $('grid').innerHTML = show.map(s => `<button class="shoe" data-k="${esc(s.k)}">${imgTag(s)}<div><b>${esc(s.color || s.name)}</b><span>${esc(s.model)}<br>${esc(s.code)}</span></div>${n[s.k] ? `<em>${n[s.k]}</em>` : ''}</button>`).join('') || `<p class="empty" style="grid-column:1/-1">${Object.keys(products).length ? 'Tak jumpa. Cuba satu perkataan sahaja, atau tambah kasut ini ke catalogue.' : 'Memuatkan kasut...'}</p>`;
+  const show = search(all.filter(s => !brand || s.brand === brand), $('q').value);
+  $('grid').innerHTML = show.map(s => `<button class="shoe" data-k="${esc(s.k)}">${imgTag(s)}<div><b>${esc(s.color || s.name)}</b><span>${esc(s.model)}<br>${esc(s.code)}</span></div>${n[s.k] ? `<em>${n[s.k]}</em>` : ''}</button>`).join('') || `<p class="empty" style="grid-column:1/-1">${Object.keys(products).length ? 'Tak jumpa'+(brand ? ' dalam '+esc(brand)+'. Tekan Semua, atau cuba' : '. Cuba')+' satu perkataan sahaja.<br><a href="tambah.html" target="_blank" style="display:inline-block;padding:14px;color:inherit;font-weight:600">➕ Tambah kasut ini ke catalogue</a>' : 'Memuatkan kasut...'}</p>`;
 }
-$('brands').onclick = e => { const b = e.target.closest('button'); if (b) { brand = b.dataset.b; renderGrid(); } };
+$('brands').onclick = e => { const b = e.target.closest('button'); if (b) { brand = b.dataset.b; renderGrid(); if ($('pick').getBoundingClientRect().top < 0) $('pick').scrollIntoView(); } };
 $('grid').onclick = e => { const b = e.target.closest('.shoe'); if (b) openSheet(b.dataset.k); };
 
 function renderList() {
@@ -321,43 +351,55 @@ function renderCheck() {
 $('check').onchange = e => { const id = e.target.dataset.l; if (id) save({ ['batches/'+bid+'/lines/'+id+'/got']: e.target.checked || null }); };
 
 // ─── ADD ORDER ───────────────────────────────────────────
-let cur = null, size = '', qty = 1, byName = false, lastWho = '';
-const paintSizes = () => { $('sizes').innerHTML = SIZES.map(z => `<button type="button" data-z="${z}" aria-pressed="${z === size}">${z}</button>`).join(''); $('qty').textContent = qty; };
-function whoMode(name) { byName = name; const w = $('who'); w.value = ''; w.maxLength = name ? 20 : 4; w.inputMode = name ? 'text' : 'numeric'; document.querySelector('label[for=who]').textContent = name ? 'Nama customer' : '4 digit phone'; $('useName').textContent = name ? 'Guna 4 digit' : 'Tiada nombor, guna nama'; }
-function resetForm() { size = ''; qty = 1; $('otherSize').value = ''; $('sErr').textContent = ''; whoMode(false); $('lastWho').hidden = !lastWho; $('lastWho').textContent = 'Customer tadi: '+lastWho; paintSizes(); }
+let cur = null, size = '', qty = 1, byName = false, stay = false;
+const whoText = () => $('who').value.trim().replace(/\s+/g, ' '), whoOk = () => byName ? /[^\d\s]/.test(whoText()) : /^\d{4}$/.test(whoText());
+const paintSizes = () => { $('sizes').innerHTML = SIZES.map(z => `<button type="button" data-z="${z}" aria-pressed="${z === size}">${z}</button>`).join(''); $('qty').textContent = qty; $('sizeHint').textContent = whoOk() ? 'Tekan saiz, terus masuk' : ''; };
+function whoMode(name) { byName = name; const w = $('who'); w.value = ''; w.maxLength = name ? 20 : 4; w.inputMode = name ? 'text' : 'numeric'; document.querySelector('label[for=who]').textContent = name ? 'Nama customer' : '4 digit phone'; $('who').enterKeyHint = 'done'; paintRecent(); }
+function paintRecent() { // last customers in this batch, one tap instead of typing again
+  const seen = [...new Set(lines().sort((a, b) => b.at - a.at).map(l => l.who))].slice(0, 4);
+  $('recent').innerHTML = seen.map(w => `<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join('')+`<button type="button" class="plain" id="useName">${byName ? 'Guna 4 digit' : 'Guna nama'}</button>`;
+}
+function resetForm() { size = ''; qty = 1; $('otherSize').value = ''; $('sErr').textContent = ''; whoMode(false); paintSizes(); }
+const setStay = v => { stay = v; $('btnStay').setAttribute('aria-pressed', v); };
 function openSheet(k) {
   cur = shoeOf(k); if (!cur) return;
   $('sName').textContent = cur.model+' '+cur.color; $('sCode').textContent = cur.code || '';
   $('sPic').crossOrigin = 'anonymous'; $('sPic').src = !cur.img ? BLANK : thumb(cur.img, 900);
-  resetForm(); renderLines(); $('sheet').showModal(); $('sheet').scrollTop = 0;
+  document.querySelector('.shead').classList.remove('zoom'); setStay(false);
+  resetForm(); renderLines(); $('sheet').showModal(); $('sheet').scrollTop = 0; $('who').focus();
 }
 function renderLines() {
   const ls = lines().filter(l => l.k === cur?.k).sort((a, b) => bySize(a.size, b.size));
   $('sLines').innerHTML = ls.length ? '<label>Dah ditambah</label>'+ls.map(l => `<div><span><b>${esc(l.size)}</b> untuk ${esc(l.who)}${l.qty > 1 ? ' x'+l.qty : ''}</span><button class="plain bad" data-del="${esc(l.id)}">Buang</button></div>`).join('') : '';
 }
-$('sizes').onclick = e => { const z = e.target.dataset.z; if (z) { size = z; $('otherSize').value = ''; paintSizes(); } };
+$('sizes').onclick = e => { const z = e.target.dataset.z; if (!z || busy) return; size = z; $('otherSize').value = ''; $('sErr').textContent = ''; paintSizes(); if (whoOk()) submit(); else $('who').focus(); };
+$('who').oninput = () => paintSizes(); $('btnStay').onclick = () => { setStay(!stay); if (!whoOk()) $('who').focus(); }; $('picBtn').onclick = () => document.querySelector('.shead').classList.toggle('zoom');
 $('otherSize').oninput = e => { size = e.target.value.trim(); paintSizes(); };
 $('minus').onclick = () => { qty = Math.max(1, qty - 1); paintSizes(); }; $('plus').onclick = () => { qty = Math.min(99, qty + 1); paintSizes(); };
-$('useName').onclick = () => { whoMode(!byName); $('who').focus(); };
-$('lastWho').onclick = () => { whoMode(!/^\d{4}$/.test(lastWho)); $('who').value = lastWho; };
+$('recent').onclick = e => {
+  if (e.target.id === 'useName') { whoMode(!byName); paintSizes(); $('who').focus(); return; }
+  const w = e.target.dataset.w; if (!w || busy) return;
+  whoMode(!/^\d{4}$/.test(w)); $('who').value = w; $('who').blur(); paintSizes(); if (size) submit();
+};
 $('sLines').onclick = async e => { const id = e.target.dataset.del; if (!id) return; const l = batch().lines[id]; if (confirm(`Buang saiz ${l.size} untuk ${l.who}?`)) await save({ ['batches/'+bid+'/lines/'+id]: null }); };
 const copyShoe = s => ({ model: s.model, color: s.color, code: s.code || '', img: s.img || '' });
 
-async function add(stay) {
-  const who = $('who').value.trim().replace(/\s+/g, ' '), err = t => { $('sErr').textContent = t; };
+async function add() {
+  const who = whoText(), err = t => { $('sErr').textContent = t; };
   if (!ready) return err('Data belum siap dimuatkan. Semak internet, dan cuba lagi.');
   if (batch()?.sentAt) return err('Batch ini dah ditanda hantar. Buka batch baru dulu.');
   if (!size) return err('Pilih saiz dulu.');
-  if (byName ? !/[^\d\s]/.test(who) : !/^\d{4}$/.test(who)) { $('who').focus(); return err(byName ? 'Tulis nama customer.' : 'Isi 4 digit belakang nombor phone.'); }
+  if (!whoOk()) { $('who').focus(); return err(byName ? 'Tulis nama customer.' : 'Isi 4 digit belakang nombor phone.'); }
   if (lines().some(l => l.k === cur.k && l.size === size && l.who.toLowerCase() === who.toLowerCase()) && !confirm(`${who} dah ada order kasut ini saiz ${size}. Tambah lagi?`)) return;
-  const line = { k: cur.k, size, who, qty, at: Date.now(), by: me.email }, shoe = copyShoe(cur);
+  const line = { k: cur.k, size, who, qty, at: Date.now(), by: me.email }, shoe = copyShoe(cur), id = uid('l');
   if (!batch()) await newBatch(nextName());
-  await save({ ['batches/'+bid+'/shoes/'+cur.k]: shoe, ['batches/'+bid+'/lines/'+uid('l')]: line });
-  lastWho = who; toast(`Ditambah: saiz ${line.size} untuk ${who}`);
-  if (stay) resetForm(); else $('sheet').close();
+  await save({ ['batches/'+bid+'/shoes/'+cur.k]: shoe, ['batches/'+bid+'/lines/'+id]: line });
+  const path = 'batches/'+bid+'/lines/'+id;
+  toast(`${who}: saiz ${line.size}${qty > 1 ? ' x'+qty : ''} ditambah`, async () => { await save({ [path]: null }); toast('Dibatalkan'); });
+  if (stay) { resetForm(); $('who').focus(); } else $('sheet').close();
 }
 let busy = false; const once = fn => async e => { e?.preventDefault(); if (busy) return; busy = true; try { await fn(); } finally { busy = false; } };
-$('addForm').onsubmit = once(() => add(false)); $('btnMore').onclick = once(() => add(true));
+const submit = once(add); $('addForm').onsubmit = submit;
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 // ─── PASTE A LIST ────────────────────────────────────────
