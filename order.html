@@ -98,6 +98,7 @@
   .top button { padding:8px 11px; }
   .bcard { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; } .bcard.on { border:2px solid var(--go); } .bcard h3 { font-size:18px; overflow-wrap:anywhere; } .bcard p { margin:2px 0 10px; font-size:15px; color:var(--soft); }
   .bacts { display:flex; flex-wrap:wrap; gap:8px; } .bacts button { flex:1 1 40%; padding:8px; }
+  .t-note { background:#fdf0cd; border-color:#d9b45a; color:#5c4000; }
   .clear { width:100%; margin-top:22px; border-color:#e0a5a0; }
   .sentbar { background:var(--go-soft); border:2px solid #79b796; border-radius:8px; padding:10px 13px; margin-top:12px; font-weight:600; }
   @media (max-width:520px) { nav button { font-size:15px; } .acts.tiles { grid-template-columns:1fr 1fr; } .tile { padding:9px; gap:8px; } .tile i { font-size:20px; } .t-pdf { grid-column:1/-1; } }
@@ -176,7 +177,7 @@
 
 <dialog id="pasteDlg" aria-labelledby="pTitle">
   <div class="dh"><h2 id="pTitle">Tampal senarai</h2><button data-close>Tutup</button></div>
-  <p class="hint">Satu baris satu order: 4 digit | kod | saiz | pasang<br>Contoh: 6779 | NI-ZX-ROP | 39 | 1<br>Belum bayar: tambah <b>| belum</b> di hujung baris</p>
+  <p class="hint">Satu baris satu order: 4 digit | kod | saiz | pasang<br>Contoh: 6779 | NI-ZX-ROP | 39 | 1<br>Belum bayar: tambah <b>| belum</b> di hujung baris<br>Tiada gambar: ganti kod dengan <b>model / warna</b></p>
   <textarea id="pText" rows="9" style="margin-top:10px" aria-label="Senarai order"></textarea>
   <div class="err" id="pErr" role="alert"></div>
   <div class="stack"><button class="go" id="btnPaste">Masukkan</button></div>
@@ -202,7 +203,7 @@ const ROOT = 'supplier_orders', SIZES = ['36','37','38','39','40','41','42','43'
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const uid = p => p+Date.now().toString(36)+Math.random().toString(36).slice(2, 7);
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const BLANK = 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 76"><rect width="92" height="76" fill="#fdf0cd"/><text x="46" y="34" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#6b4a00">Tiada<tspan x="46" dy="17">gambar</tspan></text></svg>');
 let toastT;
 const toast = (t, undo) => { $('toastText').textContent = t; $('undo').hidden = !undo; $('undo').onclick = () => { $('toast').hidden = true; undo(); }; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, undo ? 7000 : 3500); };
 
@@ -389,23 +390,24 @@ function renderGrid() {
   const n = {};
   for (const l of lines()) n[l.k] = (n[l.k] || 0) + l.qty;
   const show = search(all.filter(s => !brand || s.brand === brand), $('q').value);
-  $('grid').innerHTML = show.map(s => `<button class="shoe" data-k="${esc(s.k)}">${imgTag(s)}<div><b>${esc(s.color || s.name)}</b><span>${esc(s.model)}<br>${esc(s.code)}</span></div>${n[s.k] ? `<em>${n[s.k]}</em>` : ''}</button>`).join('') || `<p class="empty" style="grid-column:1/-1">${Object.keys(products).length ? 'Tak jumpa'+(brand ? ' dalam '+esc(brand)+'. Tekan Semua, atau cuba' : '. Cuba')+' satu perkataan sahaja.<br><a href="tambah.html" target="_blank" style="display:inline-block;padding:14px;color:inherit;font-weight:600">➕ Tambah kasut ini ke catalogue</a>' : 'Memuatkan kasut...'}</p>`;
+  $('grid').innerHTML = show.map(s => `<button class="shoe" data-k="${esc(s.k)}">${imgTag(s)}<div><b>${esc(s.color || s.name)}</b><span>${esc(s.model)}<br>${esc(s.code)}</span></div>${n[s.k] ? `<em>${n[s.k]}</em>` : ''}</button>`).join('') || `<p class="empty" style="grid-column:1/-1">${Object.keys(products).length ? 'Tak jumpa'+(brand ? ' dalam '+esc(brand)+'. Tekan Semua, atau cuba' : '. Cuba')+' satu perkataan sahaja.<br><a href="tambah.html" target="_blank" style="display:inline-block;padding:14px;color:inherit;font-weight:600">➕ Tambah kasut ini ke catalogue</a><br><button data-note>✍️ Tiada gambar, tulis nama sahaja</button>' : 'Memuatkan kasut...'}</p>`;
 }
 $('brands').onclick = e => { const b = e.target.closest('button'); if (b) { brand = b.dataset.b; renderGrid(); if ($('pick').getBoundingClientRect().top < 0) $('pick').scrollIntoView(); } };
-$('grid').onclick = e => { const b = e.target.closest('.shoe'); if (b) openSheet(b.dataset.k); };
+$('grid').onclick = e => { if (e.target.closest('[data-note]')) return writeNote(); const b = e.target.closest('.shoe'); if (b) openSheet(b.dataset.k); };
 
 function renderList() {
   const ls = lines(), gs = groups(), sent = batch()?.sentAt, due = ls.filter(l => l.unpaid);
   $('list').innerHTML = (ls.length ? `<div class="sum">${pairs(ls)} pasang, ${gs.length} kasut, ${new Set(ls.map(l => l.who)).size} customer</div>
     ${due.length ? `<button class="owebar" data-do="owe"><span>⚠️ ${pairs(due)} pasang belum bayar</span><span>Tengok ›</span></button>` : ''}
     ${sent ? '<div class="sentbar">📦 Batch ini dah dihantar dan dikunci. Tekan Buka semula untuk ubah.</div>' : ''}
-    <div class="acts tiles"><button class="tile t-pdf" data-do="pdf"><i aria-hidden="true">📄</i><span>PDF untuk supplier<small>Semua kasut, saiz dan jumlah</small></span></button><button class="tile t-wa" data-do="pics"><i aria-hidden="true">💬</i><span>Gambar untuk WhatsApp<small>Satu gambar untuk setiap kasut</small></span></button><button class="tile t-cust" data-do="cust"><i aria-hidden="true">👤</i><span>PDF ikut customer<small>Untuk asingkan barang</small></span></button>${sent ? `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">🔓</i><span>Buka semula batch<small>Untuk ubah order</small></span></button>` : `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">📦</i><span>Tandakan dah hantar<small>Kunci batch lepas hantar supplier</small></span></button>`}<button class="tile t-paste" data-do="paste"><i aria-hidden="true">📋</i><span>Tampal senarai<small>Masukkan banyak order sekali</small></span></button></div>
+    <div class="acts tiles"><button class="tile t-pdf" data-do="pdf"><i aria-hidden="true">📄</i><span>PDF untuk supplier<small>Semua kasut, saiz dan jumlah</small></span></button><button class="tile t-wa" data-do="pics"><i aria-hidden="true">💬</i><span>Gambar untuk WhatsApp<small>Satu gambar untuk setiap kasut</small></span></button><button class="tile t-cust" data-do="cust"><i aria-hidden="true">👤</i><span>PDF ikut customer<small>Untuk asingkan barang</small></span></button>${sent ? `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">🔓</i><span>Buka semula batch<small>Untuk ubah order</small></span></button>` : `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">📦</i><span>Tandakan dah hantar<small>Kunci batch lepas hantar supplier</small></span></button>`}<button class="tile t-paste" data-do="paste"><i aria-hidden="true">📋</i><span>Tampal senarai<small>Masukkan banyak order sekali</small></span></button>${sent ? '' : '<button class="tile t-note" data-do="note"><i aria-hidden="true">✍️</i><span>Kasut tiada gambar<small>Tulis nama dan warna sahaja</small></span></button>'}</div>
     <div class="rows">${gs.map(g => `<button class="row" data-k="${esc(g.shoe.k)}">${imgTag(g.shoe)}<span><b>${esc(g.shoe.model)}</b><br>${esc(g.shoe.color)}, ${esc(g.shoe.code)}${labels(g).map(t => `<p>${esc(t)}</p>`).join('')}${(o => o.length ? `<p><span class="owe">Belum bayar</span> ${esc([...new Set(o.map(l => l.who))].join(', '))}</p>` : '')(due.filter(l => l.k === g.shoe.k))}</span></button>`).join('')}</div>${sent ? '' : '<button class="bad clear" data-do="clear">🗑️ Kosongkan batch ini</button>'}`
     : '<div class="empty"><p>Belum ada order dalam batch ini.</p><div class="acts" style="justify-content:center"><button class="go" data-do="pick">Pilih kasut</button><button data-do="paste">Tampal senarai</button></div></div>');
 }
 $('list').onclick = async e => {
   const r = e.target.closest('.row'), d = e.target.closest('[data-do]')?.dataset.do;
   if (r) openSheet(r.dataset.k, true);
+  if (d === 'note') writeNote();
   if (d === 'clear') clearBatch();
   if (d === 'owe') { tab = 'check'; onlyOwe = true; render(); scrollTo(0, 0); }
   if (d === 'pick') { tab = 'pick'; render(); }
@@ -454,7 +456,7 @@ function paintRecent() { // last customers in this batch, one tap instead of typ
 function resetForm() { setOwe(false); size = ''; qty = 1; $('otherSize').value = ''; $('sErr').textContent = ''; whoMode(false); paintSizes(); }
 const setStay = v => { stay = v; $('btnStay').setAttribute('aria-pressed', v); };
 function openSheet(k, edit) { // edit: opened from the list, so show existing orders first and leave the keyboard down
-  cur = shoeOf(k); if (!cur) return;
+  cur = typeof k === 'string' ? shoeOf(k) : k; if (!cur) return;
   $('sName').textContent = cur.model+' '+cur.color; $('sCode').textContent = cur.code || '';
   $('sPic').crossOrigin = 'anonymous'; $('sPic').src = !cur.img ? BLANK : thumb(cur.img, 900);
   document.querySelector('.shead').classList.remove('zoom'); setStay(false);
@@ -474,6 +476,14 @@ $('recent').onclick = e => {
   whoMode(!/^\d{4}$/.test(w)); $('who').value = w; $('who').blur(); paintSizes(); if (size) submit();
 };
 $('sLines').onclick = async e => { const id = e.target.dataset.del; if (!id) return; const l = batch().lines[id]; if (confirm(`Buang saiz ${l.size} untuk ${l.who}?`)) await save({ ['batches/'+bid+'/lines/'+id]: null }); };
+// A shoe nobody has a photo of: kept by name only, in this batch only
+const note = (model, color) => { model = model.trim().replace(/\s+/g, ' ').slice(0, 40); color = color.trim().replace(/\s+/g, ' ').slice(0, 40); return { k: 'nota_'+(model+' '+color).toLowerCase().replace(/[^a-z0-9]+/g, '_'), model, color, code: 'NOTA', img: '' }; };
+function writeNote() {
+  if (!loaded()) return; if (batch()?.sentAt) return toast('Batch ini dah ditanda hantar. Buka batch baru dulu.');
+  const m = prompt('Brand dan model. Contoh: Onitsuka Mexico 66'); if (!m?.trim()) return;
+  const c = prompt('Warna. Tulis sejelas mungkin, contoh: putih, jalur biru merah'); if (!c?.trim()) return;
+  openSheet(note(m, c));
+}
 const copyShoe = s => ({ model: s.model, color: s.color, code: s.code || '', img: s.img || '' });
 
 async function add() {
@@ -500,7 +510,7 @@ $('btnPaste').onclick = once(async () => {
   if (!ready) { $('pErr').textContent = 'Data belum siap dimuatkan. Semak internet, dan cuba lagi.'; return; }
   if (batch()?.sentAt) { $('pErr').textContent = 'Batch ini dah ditanda hantar. Buka batch baru dulu.'; return; }
   for (const row of $('pText').value.split('\n').filter(r => r.trim())) {
-    const [who = '', code = '', z = '', n = '', pay = ''] = row.split('|').map(x => x.trim()), s = byCode[code.toUpperCase()], q = n ? +n : 1;
+    const [who = '', code = '', z = '', n = '', pay = ''] = row.split('|').map(x => x.trim()), s = byCode[code.toUpperCase()] || (/^[^/]*[a-z0-9][^/]*\/[^/]*[a-z0-9]/i.test(code) ? note(code.slice(0, code.indexOf('/')), code.slice(code.indexOf('/') + 1)) : null), q = n ? +n : 1;
     if (!who || who.length > 20 || !s || !z || z.length > 12 || !Number.isInteger(q) || q < 1 || q > 99 || !/^(belum( bayar)?|dah( bayar)?|)$/i.test(pay)) { bad.push(row); continue; }
     const key = who.toLowerCase()+'|'+s.k+'|'+z; want.has(key) ? want.get(key).qty += q : want.set(key, { s, who, size: z, qty: q, owe: /^belum/i.test(pay) });
   }
@@ -519,6 +529,7 @@ $('btnPaste').onclick = once(async () => {
 // ─── CHECKOUT: PDF + PICTURES ────────────────────────────
 const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 async function photo(s) {
+  if (!s.img) return null;
   try {
     const url = thumb(s.img, 1000);
     const r = await fetch(url).catch(() => fetch(url, { cache: 'reload' })); if (!r.ok) throw Error(r.status);
@@ -526,6 +537,12 @@ async function photo(s) {
   } catch (e) { return null; }
 }
 function cover(x, b, X, Y, W, H) { const k = Math.max(W / b.width, H / b.height), w = W / k, h = H / k; x.drawImage(b, (b.width - w) / 2, (b.height - h) / 2, w, h, X, Y, W, H); }
+function noteCard(x, s, X, Y, W, H) { // stands in for the photo, so the supplier reads the name instead
+  x.save(); x.fillStyle = '#fdf0cd'; x.fillRect(X, Y, W, H); x.textAlign = 'center'; x.textBaseline = 'middle';
+  let z = Math.round(H / 7), t; do { x.font = `800 ${z}px ${FONT}`; t = [...wrap(x, s.model, W - 48), ...wrap(x, s.color, W - 48)]; } while ((t.length * z * 1.2 > H * .68 || t.some(l => x.measureText(l).width > W - 48)) && --z > 14);
+  const top = Y + H * .42 - (t.length - 1) * z * .6; x.fillStyle = '#15181a'; t.forEach((l, i) => x.fillText(l, X + W / 2, top + i * z * 1.2));
+  x.fillStyle = '#6b4a00'; x.font = `700 ${Math.round(H / 14)}px ${FONT}`; x.fillText('Tiada gambar. Sahkan dulu sebelum hantar.', X + W / 2, Y + H * .9, W - 32); x.restore();
+}
 function wrap(x, text, W) { const out = []; let l = ''; for (const w of text.split(' ')) { const t = l ? l+' '+w : w; if (l && x.measureText(t).width > W) { out.push(l); l = w; } else l = t; } out.push(l); return out; }
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const jpeg = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error('gambar gagal dibuat')), 'image/jpeg', .86));
@@ -568,7 +585,7 @@ const makePdf = run(async () => {
     x.font = `800 38px ${FONT}`; x.fillText(name, M, 66); x.font = `500 26px ${FONT}`; x.textAlign = 'right'; x.fillText(`${total} pasang   ${today()}   ${i + 1}/${pages.length}`, W - M, 66); x.textAlign = 'left';
     await Promise.all(rs.flatMap(r => r.c.map(async (k, j) => {
       const X = M + j * (CW + GAP), s = k.g.shoe, b = await photo(s);
-      if (b) { cover(x, b, X, r.y, CW, PH); b.close(); } else { x.fillStyle = '#ddd'; x.fillRect(X, r.y, CW, PH); fail.push(s.model+' '+s.color); }
+      if (b) { cover(x, b, X, r.y, CW, PH); b.close(); } else { noteCard(x, s, X, r.y, CW, PH); if (s.img) fail.push(s.model+' '+s.color); }
       x.fillStyle = '#15181a'; x.font = `600 24px ${FONT}`; x.fillText(s.code+'  '+s.model+' '+s.color, X, r.y + PH + 24, CW);
       x.fillStyle = '#000'; x.beginPath(); x.roundRect(X, r.y + PH + 46, CW, k.t.length * LH + 18, 10); x.fill();
       x.fillStyle = '#fff'; x.font = f1; k.t.forEach((t, n) => x.fillText(t, X + 16, r.y + PH + 55 + LH * (n + .5)));
@@ -600,11 +617,11 @@ const makePics = run(async () => {
   const my = out('Gambar untuk WhatsApp', 'Menyediakan gambar...'), gs = groups(), files = [], fail = [], W = 1080, P = 40, LH = 66;
   for (const [i, g] of gs.entries()) {
     if (my !== job) return; $('oMsg').textContent = `Gambar ${i + 1} / ${gs.length}`;
-    const s = g.shoe, b = await photo(s); if (!b) fail.push(s.model+' '+s.color);
+    const s = g.shoe, b = await photo(s); if (!b && s.img) fail.push(s.model+' '+s.color);
     const [, m] = canvas(1, 1), f = `italic 800 48px ${FONT}`; m.font = f; const t = labels(g).flatMap(l => wrap(m, l, W - P * 2 - 48));
     const ph = b ? Math.min(1080, Math.round(W * b.height / b.width)) : 700, H = 70 + ph + 40 + t.length * LH + 28 + 90, [c, x] = canvas(W, H);
     x.fillStyle = '#444'; x.fillRect(0, 0, W, H);
-    if (b) { const [z, zx] = canvas(16, 16); cover(zx, b, 0, 0, 16, 16); x.imageSmoothingQuality = 'high'; x.drawImage(z, 0, 0, W, H); x.fillStyle = '#0005'; x.fillRect(0, 0, W, H); cover(x, b, 0, 70, W, ph); b.close(); }
+    if (b) { const [z, zx] = canvas(16, 16); cover(zx, b, 0, 0, 16, 16); x.imageSmoothingQuality = 'high'; x.drawImage(z, 0, 0, W, H); x.fillStyle = '#0005'; x.fillRect(0, 0, W, H); cover(x, b, 0, 70, W, ph); b.close(); } else noteCard(x, s, 0, 70, W, ph);
     x.fillStyle = '#000'; x.beginPath(); x.roundRect(P, 110 + ph, W - P * 2, t.length * LH + 28, 20); x.fill(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = f; t.forEach((l, n) => x.fillText(l, P + 24, 124 + ph + LH * (n + .5)));
     x.font = `600 28px ${FONT}`; x.fillText(`${i + 1}/${gs.length}  ${s.code}  ${s.model} ${s.color}`, P, H - 44, W - P * 2);
     files.push(new File([await jpeg(c)], fname(String(i + 1).padStart(3, '0'))+'.jpg', { type: 'image/jpeg' })); c.width = 0;
