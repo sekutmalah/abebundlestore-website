@@ -100,6 +100,10 @@
   .bacts { display:flex; flex-wrap:wrap; gap:8px; } .bacts button { flex:1 1 40%; padding:8px; }
   #list,#check { padding-bottom:76px; } /* room so the toast never covers the last button */
   .remark { margin-top:8px; width:100%; } .rem { color:#5c4000; background:#fdf0cd; border-radius:6px; padding:1px 7px; font-size:15px; overflow-wrap:anywhere; }
+  #btnOwe,#btnStay { display:flex; align-items:center; gap:12px; text-align:left; padding:8px 14px; } #btnOwe::before,#btnStay::before { font-size:22px; line-height:1; margin:0; }
+  #btnOwe small,#btnStay small { display:block; font-size:14px; font-weight:500; }
+  #btnOwe { border:2px solid #e39a93; color:#8f1d16; } #btnOwe[aria-pressed=true] { background:#b3261e; border-color:#b3261e; color:#fff; }
+  #btnStay { margin-top:18px; border:2px solid #8fb4e3; color:#123f77; } #btnStay[aria-pressed=true] { background:#1b5fae; border-color:#1b5fae; color:#fff; }
   .t-note { background:#fdf0cd; border-color:#d9b45a; color:#5c4000; }
   .clear { width:100%; margin-top:22px; border-color:#e0a5a0; }
   .sentbar { background:var(--go-soft); border:2px solid #79b796; border-radius:8px; padding:10px 13px; margin-top:12px; font-weight:600; }
@@ -162,8 +166,8 @@
     <label id="lSize">Saiz <span class="hint" id="sizeHint"></span></label><div class="sizes" id="sizes" role="group" aria-labelledby="lSize"></div>
     <div class="err" id="sErr" role="alert"></div>
     <div class="last"><button type="button" id="btnOther">Saiz lain</button><button class="go" id="btnAdd">Tambah</button></div>
-    <button type="button" class="stay" id="btnOwe" aria-pressed="false">Belum bayar</button>
-    <button type="button" class="stay" id="btnStay" aria-pressed="false">Ramai customer untuk kasut ini</button>
+    <button type="button" class="stay" id="btnOwe" aria-pressed="false"><span>💰 Belum bayar<small>Untuk order ini sahaja</small></span></button>
+    <button type="button" class="stay" id="btnStay" aria-pressed="false"><span>👥 Ramai customer untuk kasut ini<small>Kotak ini tak tertutup lepas tambah</small></span></button>
   </form>
   <div class="lines" id="sLines"></div>
 </dialog>
