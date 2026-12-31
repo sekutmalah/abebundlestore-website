@@ -48,9 +48,12 @@
 
   .sum { font-size:20px; font-weight:700; } .acts { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px; }
   .rows { display:grid; gap:8px; }
-  .row[hidden], .finding .tiles, .finding .owebar, .finding .sentbar, .finding .clear { display:none !important; }
+  .rw[hidden], .finding .tiles, .finding .owebar, .finding .sentbar, .finding .clear { display:none !important; }
   #listQ { margin:12px 0; } #listFound { margin:0 0 12px; color:#50575b; }
   .row { display:flex; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; text-align:left; width:100%; font-weight:400; align-items:flex-start; }
+  .rw { display:flex; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; } .rw .row { flex:1; min-width:0; border:0; border-radius:0; background:none; }
+  .drop { flex:none; width:64px; min-height:48px; border:0; border-left:1px solid var(--line); border-radius:0; padding:0; background:none; color:#a3241c; font-size:13px; font-weight:600; } .drop i { display:block; font-style:normal; font-size:20px; } .drop:active { background:#fde4e1; }
+  .who { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:52px; text-align:left; } .who span:last-child { color:#a3241c; flex:none; }
   .row img { width:92px; height:76px; object-fit:cover; border-radius:6px; background:#e4e6e3; flex:none; }
   .row p { font-variant-numeric:tabular-nums; margin-top:3px; overflow-wrap:anywhere; }
   .cust { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 12px; }
@@ -178,6 +181,11 @@
 <dialog id="outDlg" aria-labelledby="oTitle">
   <div class="dh"><h2 id="oTitle"></h2><button data-close>Tutup</button></div>
   <p id="oMsg" role="status"></p><div class="stack" id="oBtns"></div>
+</dialog>
+
+<dialog id="dropDlg" aria-labelledby="dTitle">
+  <div class="dh"><div><h2 id="dTitle">Buang order siapa?</h2><span class="hint" id="dName"></span></div><button data-close>Tutup</button></div>
+  <div class="rows" id="dRows"></div>
 </dialog>
 
 <dialog id="batchDlg" aria-labelledby="bTitle">
@@ -428,8 +436,8 @@ let listQ = '', listOf = '';
 function filterList() {
   const q = listQ.trim(), gs = groups(), hit = new Set(search(gs.map(g => ({ ...g.shoe, name: g.shoe.model+' '+g.shoe.color+' '+labels(g).join(' ') })), q).map(s => s.k));
   $('list').classList.toggle('finding', !!q);
-  for (const b of $('list').querySelectorAll('.row')) b.hidden = !hit.has(b.dataset.k);
-  if ($('listFound')) { $('listFound').hidden = !q; $('listFound').textContent = hit.size ? hit.size+' kasut dijumpai. Tekan kasut untuk ubah atau buang.' : 'Tak jumpa dalam batch ini. Cuba satu perkataan atau 4 digit sahaja.'; }
+  for (const b of $('list').querySelectorAll('.rw')) b.hidden = !hit.has(b.dataset.w);
+  if ($('listFound')) { $('listFound').hidden = !q; $('listFound').textContent = hit.size ? hit.size+' kasut dijumpai. Tekan kasut untuk ubah.' : 'Tak jumpa dalam batch ini. Cuba satu perkataan atau 4 digit sahaja.'; }
 }
 $('list').oninput = e => { if (e.target.id === 'listQ') { listQ = e.target.value; filterList(); } };
 function renderList() {
@@ -441,7 +449,7 @@ function renderList() {
     ${due.length ? `<button class="owebar" data-do="owe"><span>⚠️ ${pairs(due)} pasang belum bayar</span><span>Tengok ›</span></button>` : ''}
     ${sent ? '<div class="sentbar">📦 Batch ini dah dihantar dan dikunci. Tekan Buka semula untuk ubah.</div>' : ''}
     <div class="acts tiles"><button class="tile t-pdf" data-do="pdf"><i aria-hidden="true">📄</i><span>PDF untuk supplier<small>Semua kasut, saiz dan jumlah</small></span></button><button class="tile t-wa" data-do="pics"><i aria-hidden="true">💬</i><span>Gambar untuk WhatsApp<small>Satu gambar untuk setiap kasut</small></span></button><button class="tile t-cust" data-do="cust"><i aria-hidden="true">👤</i><span>PDF ikut customer<small>Untuk asingkan barang</small></span></button>${sent ? `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">🔓</i><span>Buka semula batch<small>Untuk ubah order</small></span></button>` : `<button class="tile t-sent" data-do="sent"><i aria-hidden="true">📦</i><span>Tandakan dah hantar<small>Kunci batch lepas hantar supplier</small></span></button>`}<button class="tile t-paste" data-do="paste"><i aria-hidden="true">📋</i><span>Tampal senarai<small>Masukkan banyak order sekali</small></span></button>${plan ? `<button class="tile t-split" data-do="split"><i aria-hidden="true">💰</i><span>${plan.back ? 'Pindahkan yang dah bayar' : 'Asingkan yang belum bayar'}<small>${pairs(plan.move)} pasang ke ${esc(plan.name)}</small></span></button>` : ''}${sent ? '' : '<button class="tile t-note" data-do="note"><i aria-hidden="true">✍️</i><span>Kasut tiada gambar<small>Tulis nama dan warna sahaja</small></span></button>'}</div>
-    <div class="rows">${gs.map(g => `<button class="row" data-k="${esc(g.shoe.k)}">${imgTag(g.shoe)}<span><b>${esc(g.shoe.model)}</b><br>${esc(g.shoe.color)}, ${esc(g.shoe.code)}${labels(g).map(t => `<p>${esc(t)}</p>`).join('')}${(o => o.length ? `<p><span class="owe">Belum bayar</span> ${esc([...new Set(o.map(l => l.who))].join(', '))}</p>` : '')(due.filter(l => l.k === g.shoe.k))}</span></button>`).join('')}</div>${sent ? '' : '<button class="bad clear" data-do="clear">🗑️ Kosongkan batch ini</button>'}`
+    <div class="rows">${gs.map(g => `<div class="rw" data-w="${esc(g.shoe.k)}"><button class="row" data-k="${esc(g.shoe.k)}">${imgTag(g.shoe)}<span><b>${esc(g.shoe.model)}</b><br>${esc(g.shoe.color)}, ${esc(g.shoe.code)}${labels(g).map(t => `<p>${esc(t)}</p>`).join('')}${(o => o.length ? `<p><span class="owe">Belum bayar</span> ${esc([...new Set(o.map(l => l.who))].join(', '))}</p>` : '')(due.filter(l => l.k === g.shoe.k))}</span></button>${sent ? '' : `<button class="drop" data-drop="${esc(g.shoe.k)}" aria-label="Buang order ${esc(g.shoe.model+' '+g.shoe.color)}"><i aria-hidden="true">🗑️</i>Buang</button>`}</div>`).join('')}</div>${sent ? '' : '<button class="bad clear" data-do="clear">🗑️ Kosongkan batch ini</button>'}`
     : '<div class="empty"><p>Belum ada order dalam batch ini.</p><div class="acts" style="justify-content:center"><button class="go" data-do="pick">Pilih kasut</button><button data-do="paste">Tampal senarai</button></div></div>');
   filterList(); if (old && $('listQ')) { $('listQ').focus(); $('listQ').setSelectionRange(...old); }
 }
@@ -449,6 +457,7 @@ $('list').onkeydown = e => { if (e.target.id === 'listQ' && e.key === 'Enter') e
 $('list').onclick = async e => {
   const r = e.target.closest('.row'), d = e.target.closest('[data-do]')?.dataset.do;
   if (r) openSheet(r.dataset.k, true);
+  const x = e.target.closest('[data-drop]')?.dataset.drop; if (x) dropShoe(x);
   if (d === 'split') splitBatch();
   if (d === 'note') writeNote();
   if (d === 'clear') clearBatch();
@@ -458,6 +467,21 @@ $('list').onclick = async e => {
   if (d === 'sent') { const on = !batch().sentAt; await save({ ['batches/'+bid+'/sentAt']: on ? Date.now() : null }); toast(on ? 'Batch ditutup. Buka batch baru untuk order seterusnya.' : 'Batch dibuka semula'); }
   if (d === 'pdf') makePdf(); if (d === 'cust') makeCustomerPdf(); if (d === 'pics') makePics();
 };
+
+// Remove straight from the list. Several orders for one shoe: ask whose
+async function dropLine(id) {
+  const l = batch()?.lines?.[id], p = 'batches/'+bid+'/lines/'+id; if (!l || batch().sentAt) return;
+  const s = shoeOf(l.k), v = structuredClone(l);
+  if (!confirm(`Buang order ${l.who}?\n${s.model} ${s.color}\nSaiz ${l.size}, ${l.qty} pasang`)) return;
+  $('dropDlg').close(); await save({ [p]: null }); toast(`Order ${l.who} dibuang`, async () => { await save({ [p]: v }); toast('Order dipulangkan'); });
+}
+function dropShoe(k) {
+  const all = lines().filter(l => l.k === k), q = listQ.trim().toLowerCase(), mine = all.filter(l => l.who.toLowerCase() === q), ls = (mine.length ? mine : all).sort((a, b) => bySize(a.size, b.size)); // searched one customer: only theirs
+  if (ls.length < 2) return ls[0] && dropLine(ls[0].id);
+  const s = shoeOf(k); $('dName').textContent = s.model+' '+s.color;
+  $('dRows').innerHTML = ls.map(l => `<button class="who" data-id="${esc(l.id)}"><span>Saiz <b>${esc(l.size)}</b>, ${esc(l.who)}${l.qty > 1 ? ' x'+l.qty : ''}</span><span>🗑️ Buang</span></button>`).join(''); $('dropDlg').showModal();
+}
+$('dRows').onclick = e => { const b = e.target.closest('[data-id]'); if (b) dropLine(b.dataset.id); };
 
 async function clearBatch() {
   const b = batch(), ls = lines(), n = pairs(ls), id = bid; if (!ls.length) return;
